@@ -121,6 +121,11 @@ const (
 	// Score updated — published to GlobalSessionsChannel when scoring starts or finishes.
 	// Allows the dashboard session list to refresh and show the spinner / final score.
 	EventTypeSessionScoreUpdated = "session.score_updated"
+
+	// Post-investigation updated — published to GlobalSessionsChannel when a
+	// post-investigation stage starts or finishes. Allows the dashboard session
+	// list to refresh and show the spinner on the post-investigation badge.
+	EventTypeSessionPostInvestigationUpdated = "session.post_investigation_updated"
 )
 
 // ProgressPhase values for execution-level progress events.

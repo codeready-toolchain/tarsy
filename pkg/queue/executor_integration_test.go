@@ -77,11 +77,12 @@ func (m *mockLLMClient) Close() error { return nil }
 // ────────────────────────────────────────────────────────────
 
 type testEventPublisher struct {
-	mu                sync.Mutex
-	stageStatuses     []events.StageStatusPayload
-	sessionStatuses   []events.SessionStatusPayload
-	timelineCreated   []events.TimelineCreatedPayload
-	executionStatuses []events.ExecutionStatusPayload
+	mu                       sync.Mutex
+	stageStatuses            []events.StageStatusPayload
+	sessionStatuses          []events.SessionStatusPayload
+	timelineCreated          []events.TimelineCreatedPayload
+	executionStatuses        []events.ExecutionStatusPayload
+	postInvestigationUpdates []events.SessionPostInvestigationUpdatedPayload
 }
 
 func (p *testEventPublisher) PublishTimelineCreated(_ context.Context, _ string, payload events.TimelineCreatedPayload) error {
@@ -141,6 +142,21 @@ func (p *testEventPublisher) PublishReviewStatus(_ context.Context, _ string, _ 
 
 func (p *testEventPublisher) PublishSessionScoreUpdated(_ context.Context, _ string, _ events.SessionScoreUpdatedPayload) error {
 	return nil
+}
+
+func (p *testEventPublisher) PublishSessionPostInvestigationUpdated(_ context.Context, _ string, payload events.SessionPostInvestigationUpdatedPayload) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.postInvestigationUpdates = append(p.postInvestigationUpdates, payload)
+	return nil
+}
+
+// getPostInvestigationUpdates returns a thread-safe copy of the captured
+// session.post_investigation_updated events.
+func (p *testEventPublisher) getPostInvestigationUpdates() []events.SessionPostInvestigationUpdatedPayload {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return append([]events.SessionPostInvestigationUpdatedPayload(nil), p.postInvestigationUpdates...)
 }
 
 // hasStageStatus checks if a stage with the given name has the given status (thread-safe).

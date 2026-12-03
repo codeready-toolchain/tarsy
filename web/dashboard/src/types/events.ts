@@ -149,6 +149,14 @@ export interface SessionScoreUpdatedPayload {
   timestamp: string;
 }
 
+/** session.post_investigation_updated payload (post-investigation stage transitions). */
+export interface SessionPostInvestigationUpdatedPayload {
+  type: 'session.post_investigation_updated';
+  session_id: string;
+  in_progress: boolean;
+  timestamp: string;
+}
+
 /** Union of all possible WebSocket event payloads. */
 export type WebSocketEvent =
   | TimelineCreatedPayload
@@ -162,4 +170,5 @@ export type WebSocketEvent =
   | ExecutionProgressPayload
   | ExecutionStatusPayload
   | ReviewStatusPayload
-  | SessionScoreUpdatedPayload;
+  | SessionScoreUpdatedPayload
+  | SessionPostInvestigationUpdatedPayload;

@@ -216,6 +216,23 @@ func (p *EventPublisher) PublishSessionScoreUpdated(ctx context.Context, session
 	return p.notifyOnly(ctx, GlobalSessionsChannel, payloadJSON)
 }
 
+// PublishSessionPostInvestigationUpdated broadcasts a
+// session.post_investigation_updated transient event to both the
+// session-specific channel (for SessionDetailPage) and the global sessions
+// channel (for the dashboard post-investigation spinner / refresh).
+func (p *EventPublisher) PublishSessionPostInvestigationUpdated(ctx context.Context, sessionID string, payload SessionPostInvestigationUpdatedPayload) error {
+	payload.SessionID = sessionID
+	payloadJSON, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("failed to marshal SessionPostInvestigationUpdatedPayload: %w", err)
+	}
+	if err := p.notifyOnly(ctx, SessionChannel(sessionID), payloadJSON); err != nil {
+		slog.Warn("Failed to publish session post-investigation updated to session channel",
+			"session_id", sessionID, "error", err)
+	}
+	return p.notifyOnly(ctx, GlobalSessionsChannel, payloadJSON)
+}
+
 // --- Internal core methods ---
 
 // persistAndNotify persists a pre-marshaled event to the database and broadcasts

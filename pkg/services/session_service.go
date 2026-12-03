@@ -951,30 +951,31 @@ type dashboardRow struct {
 	// Aggregated columns from subqueries.
 	// One jsonb object so input, output, total, cache, thinking, and cost
 	// are summed in a single index pass per listed session.
-	LLMTokenSums           []byte     `sql:"llm_token_sums"`
-	MCPCount               int        `sql:"mcp_count"`
-	TotalStages            int        `sql:"total_stages"`
-	CompletedStages        int        `sql:"completed_stages"`
-	HasParallel            int        `sql:"has_parallel"`      // 0/1, mapped to bool on output
-	HasSubAgents           int        `sql:"has_sub_agents"`    // 0/1, mapped to bool on output
-	HasActionStages        int        `sql:"has_action_stages"` // 0/1, mapped to bool on output
-	ActionsExecuted        *bool      `sql:"actions_executed"`
-	HasPostInvestigation   int        `sql:"has_post_investigation"`   // 0/1, mapped to bool on output
-	PostInvestigationActed int        `sql:"post_investigation_acted"` // 0/1, mapped to bool on output
-	PostInvestigationMemos *string    `sql:"post_investigation_memos"`
-	ChatMsgCount           int        `sql:"chat_msg_count"`
-	FallbackCount          int        `sql:"fallback_count"`
-	MatchedInContent       int        `sql:"matched_in_content"` // 0/1, mapped to bool on output
-	LatestScore            *int       `sql:"latest_score"`
-	ScoringStatus          *string    `sql:"scoring_status"`
-	ReviewStatus           *string    `sql:"review_status"`
-	Assignee               *string    `sql:"assignee"`
-	QualityRating          *string    `sql:"quality_rating"`
-	ActionTaken            *string    `sql:"action_taken"`
-	InvestigationFeedback  *string    `sql:"investigation_feedback"`
-	FeedbackEdited         int        `sql:"feedback_edited"`
-	FeedbackEditedBy       *string    `sql:"feedback_edited_by"`
-	FeedbackEditedAt       *time.Time `sql:"feedback_edited_at"`
+	LLMTokenSums                []byte     `sql:"llm_token_sums"`
+	MCPCount                    int        `sql:"mcp_count"`
+	TotalStages                 int        `sql:"total_stages"`
+	CompletedStages             int        `sql:"completed_stages"`
+	HasParallel                 int        `sql:"has_parallel"`      // 0/1, mapped to bool on output
+	HasSubAgents                int        `sql:"has_sub_agents"`    // 0/1, mapped to bool on output
+	HasActionStages             int        `sql:"has_action_stages"` // 0/1, mapped to bool on output
+	ActionsExecuted             *bool      `sql:"actions_executed"`
+	HasPostInvestigation        int        `sql:"has_post_investigation"`         // 0/1, mapped to bool on output
+	PostInvestigationActed      int        `sql:"post_investigation_acted"`       // 0/1, mapped to bool on output
+	PostInvestigationInProgress int        `sql:"post_investigation_in_progress"` // 0/1, mapped to bool on output
+	PostInvestigationMemos      *string    `sql:"post_investigation_memos"`
+	ChatMsgCount                int        `sql:"chat_msg_count"`
+	FallbackCount               int        `sql:"fallback_count"`
+	MatchedInContent            int        `sql:"matched_in_content"` // 0/1, mapped to bool on output
+	LatestScore                 *int       `sql:"latest_score"`
+	ScoringStatus               *string    `sql:"scoring_status"`
+	ReviewStatus                *string    `sql:"review_status"`
+	Assignee                    *string    `sql:"assignee"`
+	QualityRating               *string    `sql:"quality_rating"`
+	ActionTaken                 *string    `sql:"action_taken"`
+	InvestigationFeedback       *string    `sql:"investigation_feedback"`
+	FeedbackEdited              int        `sql:"feedback_edited"`
+	FeedbackEditedBy            *string    `sql:"feedback_edited_by"`
+	FeedbackEditedAt            *time.Time `sql:"feedback_edited_at"`
 }
 
 // unmarshalLabels maps scanned jsonb into the session labels DTO.
@@ -1043,9 +1044,17 @@ func postInvestigationExistsSQL(sid string, actedOnly bool) string {
 		sid, stage.StageTypePostInvestigation, cond)
 }
 
-// appendPostInvestigationSelects adds the has_post_investigation and
-// post_investigation_acted 0/1 columns, plus the concatenated memos used to
-// extract post_investigation_links, for session list rows.
+// postInvestigationInProgressSQL returns an EXISTS clause over the session's
+// post-investigation stages that have not reached a terminal status yet.
+func postInvestigationInProgressSQL(sid string) string {
+	return fmt.Sprintf("EXISTS(SELECT 1 FROM stages WHERE session_id = %s AND stage_type = '%s' AND status IN ('pending', 'active'))",
+		sid, stage.StageTypePostInvestigation)
+}
+
+// appendPostInvestigationSelects adds the has_post_investigation,
+// post_investigation_acted and post_investigation_in_progress 0/1 columns,
+// plus the concatenated memos used to extract post_investigation_links, for
+// session list rows.
 func appendPostInvestigationSelects(sel *sql.Selector, sid string) {
 	sel.AppendSelectAs(
 		fmt.Sprintf("(CASE WHEN %s THEN 1 ELSE 0 END)", postInvestigationExistsSQL(sid, false)),
@@ -1054,6 +1063,10 @@ func appendPostInvestigationSelects(sel *sql.Selector, sid string) {
 	sel.AppendSelectAs(
 		fmt.Sprintf("(CASE WHEN %s THEN 1 ELSE 0 END)", postInvestigationExistsSQL(sid, true)),
 		"post_investigation_acted",
+	)
+	sel.AppendSelectAs(
+		fmt.Sprintf("(CASE WHEN %s THEN 1 ELSE 0 END)", postInvestigationInProgressSQL(sid)),
+		"post_investigation_in_progress",
 	)
 	sel.AppendSelectAs(postInvestigationMemosSQL(sid), "post_investigation_memos")
 }
@@ -1489,52 +1502,53 @@ func (s *SessionService) ListSessionsForDashboard(ctx context.Context, params mo
 		}
 
 		item := models.DashboardSessionItem{
-			ID:                     row.ID,
-			AlertType:              row.AlertType,
-			ChainID:                row.ChainID,
-			Status:                 row.Status,
-			Author:                 row.Author,
-			CancelledBy:            row.CancelledBy,
-			CancelReason:           row.CancelReason,
-			CreatedAt:              row.CreatedAt,
-			StartedAt:              row.StartedAt,
-			CompletedAt:            row.CompletedAt,
-			DurationMs:             durationMs,
-			ErrorMessage:           row.ErrorMessage,
-			ExecutiveSummary:       row.ExecutiveSummary,
-			Labels:                 unmarshalLabels(row.Labels),
-			LLMInteractionCount:    llmSums.Count,
-			MCPInteractionCount:    row.MCPCount,
-			InputTokens:            llmSums.Input,
-			OutputTokens:           llmSums.Output,
-			TotalTokens:            llmSums.Total,
-			ThinkingTokens:         llmSums.Thinking,
-			CacheReadTokens:        llmSums.CacheRead,
-			CacheCreationTokens:    llmSums.CacheCreation,
-			TotalStages:            row.TotalStages,
-			CompletedStages:        row.CompletedStages,
-			HasParallelStages:      row.HasParallel != 0,
-			HasSubAgents:           row.HasSubAgents != 0,
-			HasActionStages:        row.HasActionStages != 0,
-			ActionsExecuted:        row.ActionsExecuted,
-			HasPostInvestigation:   row.HasPostInvestigation != 0,
-			PostInvestigationActed: row.PostInvestigationActed != 0,
-			PostInvestigationLinks: postInvestigationLinks(row.PostInvestigationMemos),
-			ChatMessageCount:       row.ChatMsgCount,
-			ProviderFallbackCount:  row.FallbackCount,
-			CurrentStageIndex:      row.CurrentStageIndex,
-			CurrentStageID:         row.CurrentStageID,
-			MatchedInContent:       row.MatchedInContent != 0,
-			LatestScore:            row.LatestScore,
-			ScoringStatus:          row.ScoringStatus,
-			ReviewStatus:           row.ReviewStatus,
-			Assignee:               row.Assignee,
-			QualityRating:          row.QualityRating,
-			ActionTaken:            row.ActionTaken,
-			InvestigationFeedback:  row.InvestigationFeedback,
-			FeedbackEdited:         row.FeedbackEdited != 0,
-			FeedbackEditedBy:       row.FeedbackEditedBy,
-			FeedbackEditedAt:       row.FeedbackEditedAt,
+			ID:                          row.ID,
+			AlertType:                   row.AlertType,
+			ChainID:                     row.ChainID,
+			Status:                      row.Status,
+			Author:                      row.Author,
+			CancelledBy:                 row.CancelledBy,
+			CancelReason:                row.CancelReason,
+			CreatedAt:                   row.CreatedAt,
+			StartedAt:                   row.StartedAt,
+			CompletedAt:                 row.CompletedAt,
+			DurationMs:                  durationMs,
+			ErrorMessage:                row.ErrorMessage,
+			ExecutiveSummary:            row.ExecutiveSummary,
+			Labels:                      unmarshalLabels(row.Labels),
+			LLMInteractionCount:         llmSums.Count,
+			MCPInteractionCount:         row.MCPCount,
+			InputTokens:                 llmSums.Input,
+			OutputTokens:                llmSums.Output,
+			TotalTokens:                 llmSums.Total,
+			ThinkingTokens:              llmSums.Thinking,
+			CacheReadTokens:             llmSums.CacheRead,
+			CacheCreationTokens:         llmSums.CacheCreation,
+			TotalStages:                 row.TotalStages,
+			CompletedStages:             row.CompletedStages,
+			HasParallelStages:           row.HasParallel != 0,
+			HasSubAgents:                row.HasSubAgents != 0,
+			HasActionStages:             row.HasActionStages != 0,
+			ActionsExecuted:             row.ActionsExecuted,
+			HasPostInvestigation:        row.HasPostInvestigation != 0,
+			PostInvestigationActed:      row.PostInvestigationActed != 0,
+			PostInvestigationInProgress: row.PostInvestigationInProgress != 0,
+			PostInvestigationLinks:      postInvestigationLinks(row.PostInvestigationMemos),
+			ChatMessageCount:            row.ChatMsgCount,
+			ProviderFallbackCount:       row.FallbackCount,
+			CurrentStageIndex:           row.CurrentStageIndex,
+			CurrentStageID:              row.CurrentStageID,
+			MatchedInContent:            row.MatchedInContent != 0,
+			LatestScore:                 row.LatestScore,
+			ScoringStatus:               row.ScoringStatus,
+			ReviewStatus:                row.ReviewStatus,
+			Assignee:                    row.Assignee,
+			QualityRating:               row.QualityRating,
+			ActionTaken:                 row.ActionTaken,
+			InvestigationFeedback:       row.InvestigationFeedback,
+			FeedbackEdited:              row.FeedbackEdited != 0,
+			FeedbackEditedBy:            row.FeedbackEditedBy,
+			FeedbackEditedAt:            row.FeedbackEditedAt,
 		}
 		if s.costEstimationEnabled {
 			cost := llmSums.Cost

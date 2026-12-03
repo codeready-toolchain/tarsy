@@ -1285,6 +1285,10 @@ func (noopEventPublisher) PublishSessionScoreUpdated(_ context.Context, _ string
 	return nil
 }
 
+func (noopEventPublisher) PublishSessionPostInvestigationUpdated(_ context.Context, _ string, _ events.SessionPostInvestigationUpdatedPayload) error {
+	return nil
+}
+
 // recordingEventPublisher embeds noopEventPublisher and records execution.status
 // and timeline_event.created payloads for assertion.
 type recordingEventPublisher struct {

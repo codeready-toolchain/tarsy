@@ -783,6 +783,10 @@ func (noopEventPublisher) PublishSessionScoreUpdated(context.Context, string, ev
 	return nil
 }
 
+func (noopEventPublisher) PublishSessionPostInvestigationUpdated(context.Context, string, events.SessionPostInvestigationUpdatedPayload) error {
+	return nil
+}
+
 // contextExpiryErrorLLMClient sends initial chunks immediately, then waits
 // for the caller's context to expire before sending an error chunk. This
 // deterministically simulates a stream that outlives its parent context

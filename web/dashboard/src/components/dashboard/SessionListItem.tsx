@@ -13,6 +13,7 @@ import {
   Tooltip,
   Chip,
   Box,
+  CircularProgress,
 } from '@mui/material';
 import {
   SmsOutlined as ChatIcon,
@@ -38,7 +39,7 @@ import EstimatedCostDisplay from '../shared/EstimatedCostDisplay.tsx';
 import { sessionDetailPath } from '../../constants/routes.ts';
 import { SESSION_STATUS } from '../../constants/sessionStatus.ts';
 import type { DashboardSessionItem } from '../../types/session.ts';
-import { actionStageChipStyles } from './sessionActionChipSx.ts';
+import { actionStageChipStyles, postInvestigationChipStyles } from './sessionActionChipSx.ts';
 import { PostInvestigationTooltip } from './postInvestigationTooltip.tsx';
 
 interface SessionListItemProps {
@@ -182,12 +183,18 @@ export function SessionListItem({
           {session.has_post_investigation && (
             <PostInvestigationTooltip session={session}>
               <Chip
-                icon={<AssignmentTurnedInOutlined sx={{ fontSize: '0.875rem' }} />}
+                icon={session.post_investigation_in_progress
+                  ? <CircularProgress size={14} color="inherit" />
+                  : <AssignmentTurnedInOutlined sx={{ fontSize: '0.875rem' }} />}
                 size="small"
                 variant="outlined"
                 sx={(theme) => ({
                   ...iconOnlyChipSx,
-                  ...actionStageChipStyles(theme, session.post_investigation_acted),
+                  ...postInvestigationChipStyles(
+                    theme,
+                    session.post_investigation_acted,
+                    !!session.post_investigation_in_progress,
+                  ),
                 })}
               />
             </PostInvestigationTooltip>

@@ -214,6 +214,7 @@ func TestE2E_PostInvestigation_AutoScoringRunsGatedEntries(t *testing.T) {
 	assert.Equal(t, sessionID, item["id"])
 	assert.Equal(t, true, item["has_post_investigation"])
 	assert.Equal(t, true, item["post_investigation_acted"])
+	assert.Equal(t, false, item["post_investigation_in_progress"])
 	assert.Equal(t, []interface{}{"https://tracker.example.com/TCK-1"}, item["post_investigation_links"])
 
 	none := app.GetSessionList(t, "post_investigation=none")
@@ -237,6 +238,78 @@ func TestE2E_PostInvestigation_AutoScoringRunsGatedEntries(t *testing.T) {
 		Count(context.Background())
 	require.NoError(t, err)
 	assert.Equal(t, 1, piCount, "API re-score must not start post-investigation agents")
+}
+
+func TestE2E_PostInvestigation_InProgressInSessionList(t *testing.T) {
+	llm := NewScriptedLLMClient()
+	scriptScoredSession(llm)
+
+	release := make(chan struct{})
+	blocked := make(chan struct{}, 1)
+	llm.AddRouted("PostInvestigator", LLMScriptEntry{
+		WaitCh:  release,
+		OnBlock: blocked,
+		Text:    "Decision: no action. Nothing needs follow-up.\n\nNO",
+	})
+
+	app := NewTestApp(t,
+		WithConfig(configs.Load(t, "post-investigation")),
+		WithLLMClient(llm),
+		WithMCPServers(postInvestigationMCPServers()),
+	)
+
+	// The dashboard refreshes its session list from the global sessions channel.
+	ctx := context.Background()
+	ws, err := WSConnect(ctx, app.WSURL)
+	require.NoError(t, err)
+	defer ws.Close()
+	require.NoError(t, ws.Subscribe("sessions"))
+
+	resp := app.SubmitAlert(t, "test-post-investigation", "Pod OOMKilled")
+	sessionID := resp["session_id"].(string)
+
+	// Hold the post-investigation agent mid-run so the in-progress state is observable.
+	select {
+	case <-blocked:
+	case <-time.After(30 * time.Second):
+		t.Fatal("post-investigation agent did not start")
+	}
+
+	item := func(t *testing.T) map[string]interface{} {
+		t.Helper()
+		ran := app.GetSessionList(t, "post_investigation=ran")
+		items := ran["sessions"].([]interface{})
+		require.Len(t, items, 1)
+		entry := items[0].(map[string]interface{})
+		require.Equal(t, sessionID, entry["id"])
+		return entry
+	}
+
+	running := item(t)
+	assert.Equal(t, true, running["has_post_investigation"])
+	assert.Equal(t, true, running["post_investigation_in_progress"],
+		"the list should report the running stage so the badge can show a spinner")
+	assert.Equal(t, false, running["post_investigation_acted"], "no outcome while running")
+
+	ws.WaitForEvent(t, func(e WSEvent) bool {
+		return e.Type == "session.post_investigation_updated" &&
+			e.Parsed["session_id"] == sessionID &&
+			e.Parsed["in_progress"] == true
+	}, 10*time.Second, "expected an in-progress post-investigation WS event")
+
+	close(release)
+	stg := app.waitForPostInvestigationStage(t, sessionID, "file-ticket")
+	assert.Equal(t, stage.StatusCompleted, stg.Status)
+
+	finished := item(t)
+	assert.Equal(t, false, finished["post_investigation_in_progress"], "the spinner clears when the stage finishes")
+	assert.Equal(t, false, finished["post_investigation_acted"])
+
+	ws.WaitForEvent(t, func(e WSEvent) bool {
+		return e.Type == "session.post_investigation_updated" &&
+			e.Parsed["session_id"] == sessionID &&
+			e.Parsed["in_progress"] == false
+	}, 10*time.Second, "expected a finished post-investigation WS event")
 }
 
 func TestE2E_PostInvestigation_SubAgent(t *testing.T) {

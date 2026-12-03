@@ -134,6 +134,15 @@ type SessionScoreUpdatedPayload struct {
 	ScoringStatus ScoringStatus `json:"scoring_status"`
 }
 
+// SessionPostInvestigationUpdatedPayload is the payload for
+// session.post_investigation_updated transient events. Published to
+// GlobalSessionsChannel when a post-investigation stage starts or finishes, so
+// the dashboard can show the in-progress spinner on the session list badge.
+type SessionPostInvestigationUpdatedPayload struct {
+	BasePayload
+	InProgress bool `json:"in_progress"`
+}
+
 // ExecutionStatusPayload is the payload for execution.status transient events.
 // Published to SessionChannel(sessionID) when an agent execution transitions
 // to a new status. Allows the frontend to update individual agent cards
