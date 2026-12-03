@@ -41,6 +41,7 @@ import {
   EVENT_SESSION_STATUS,
   EVENT_SESSION_PROGRESS,
   EVENT_SESSION_SCORE_UPDATED,
+  EVENT_SESSION_POST_INVESTIGATION_UPDATED,
   EVENT_REVIEW_STATUS,
 } from '../../constants/eventTypes.ts';
 import type { SessionFilter, PaginationState, SortState, DashboardTab, TriageFilter } from '../../types/dashboard.ts';
@@ -488,6 +489,13 @@ export function DashboardView({ tab }: { tab: DashboardTab }) {
 
       // session.score_updated → throttled refresh to pick up spinner / final score
       if (type === EVENT_SESSION_SCORE_UPDATED) {
+        throttledRefreshRef.current();
+        return;
+      }
+
+      // session.post_investigation_updated → throttled refresh to pick up the
+      // in-progress spinner / acted-ran badge
+      if (type === EVENT_SESSION_POST_INVESTIGATION_UPDATED) {
         throttledRefreshRef.current();
         return;
       }

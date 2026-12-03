@@ -218,6 +218,10 @@ func (e *PostInvestigationExecutor) run(sessionID, scoreID string) {
 		e.wg.Add(1)
 		go e.executeEntry(session, score, chain, r)
 	}
+
+	// Stages exist now (pending or failed), so a list refetch can show the
+	// in-progress spinner on the post-investigation badge.
+	publishPostInvestigationUpdated(context.Background(), e.eventPublisher, session.ID, len(runs) > 0)
 }
 
 // prepareEntry creates the stage and agent execution for one entry. A config
@@ -313,6 +317,8 @@ func (e *PostInvestigationExecutor) executeEntry(
 	recordPostInvestigationOutcome(session.ChainID, r.entry.Name, outcome)
 	logger.Info("Post-investigation: entry finished", "outcome", outcome)
 
+	// Refresh the session list so the spinner turns into the acted/ran badge.
+	publishPostInvestigationUpdated(context.Background(), e.eventPublisher, session.ID, false)
 	e.scheduleEventCleanup(r.stageID, time.Now())
 }
 

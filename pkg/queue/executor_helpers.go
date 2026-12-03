@@ -300,6 +300,26 @@ func publishStageStatus(ctx context.Context, eventPublisher agent.EventPublisher
 	}
 }
 
+// publishPostInvestigationUpdated notifies the global sessions channel that a
+// post-investigation stage started or finished, so the dashboard can refresh
+// the session list and show the in-progress spinner. Nil-safe.
+func publishPostInvestigationUpdated(ctx context.Context, eventPublisher agent.EventPublisher, sessionID string, inProgress bool) {
+	if eventPublisher == nil {
+		return
+	}
+	if err := eventPublisher.PublishSessionPostInvestigationUpdated(ctx, sessionID, events.SessionPostInvestigationUpdatedPayload{
+		BasePayload: events.BasePayload{
+			Type:      events.EventTypeSessionPostInvestigationUpdated,
+			SessionID: sessionID,
+			Timestamp: time.Now().Format(time.RFC3339Nano),
+		},
+		InProgress: inProgress,
+	}); err != nil {
+		slog.Warn("Failed to publish post-investigation updated",
+			"session_id", sessionID, "in_progress", inProgress, "error", err)
+	}
+}
+
 // ────────────────────────────────────────────────────────────
 // MCP selection resolution
 // ────────────────────────────────────────────────────────────

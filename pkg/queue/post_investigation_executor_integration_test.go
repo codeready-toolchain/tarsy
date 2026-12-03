@@ -15,6 +15,7 @@ import (
 	"github.com/codeready-toolchain/tarsy/ent/timelineevent"
 	"github.com/codeready-toolchain/tarsy/pkg/agent"
 	"github.com/codeready-toolchain/tarsy/pkg/config"
+	"github.com/codeready-toolchain/tarsy/pkg/events"
 	"github.com/codeready-toolchain/tarsy/pkg/memory"
 	"github.com/codeready-toolchain/tarsy/pkg/metrics"
 	util "github.com/codeready-toolchain/tarsy/test/util"
@@ -174,7 +175,8 @@ func TestPostInvestigationExecutor_RunsPassingEntries(t *testing.T) {
 			textResponse("Nothing to follow up on.\n\nNO"),
 		},
 	}
-	executor := NewPostInvestigationExecutor(cfg, entClient, llm, nil, &testEventPublisher{}, nil, nil)
+	pub := &testEventPublisher{}
+	executor := NewPostInvestigationExecutor(cfg, entClient, llm, nil, pub, nil, nil)
 	session, score := seedScoredSession(t, entClient, chainID, []string{"noise"}, 80)
 
 	skippedBefore := testutil.ToFloat64(metrics.PostInvestigationRunsTotal.WithLabelValues(chainID, "gated-out", string(postInvestigationOutcomeSkippedGate)))
@@ -218,6 +220,20 @@ func TestPostInvestigationExecutor_RunsPassingEntries(t *testing.T) {
 	assert.Contains(t, user, "## Completed Investigation")
 	assert.Contains(t, user, "Total score: 80/100")
 	assert.Contains(t, user, "disk usage above threshold on node-7")
+
+	// The dashboard learns about both transitions so it can show and hide the spinner.
+	var sawRunning, sawFinished bool
+	for _, update := range pub.getPostInvestigationUpdates() {
+		assert.Equal(t, events.EventTypeSessionPostInvestigationUpdated, update.Type)
+		assert.Equal(t, session.ID, update.SessionID)
+		if update.InProgress {
+			sawRunning = true
+		} else {
+			sawFinished = true
+		}
+	}
+	assert.True(t, sawRunning, "publishes an in-progress update when entries start")
+	assert.True(t, sawFinished, "publishes a finished update when entries complete")
 }
 
 func TestPostInvestigationExecutor_ActedMarkerPersistedAndStripped(t *testing.T) {

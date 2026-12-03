@@ -2,8 +2,12 @@ import type { DashboardSessionItem } from '../../types/session.ts';
 
 const ACTED = 'Post-investigation agent acted';
 const RAN = 'Post-investigation agents ran — no action taken';
+const IN_PROGRESS = 'Post-investigation in progress';
 
-type TooltipSession = Pick<DashboardSessionItem, 'id' | 'post_investigation_acted' | 'post_investigation_links'>;
+type TooltipSession = Pick<
+  DashboardSessionItem,
+  'id' | 'post_investigation_acted' | 'post_investigation_in_progress' | 'post_investigation_links'
+>;
 
 export interface PostInvestigationTooltipContent {
   status: string;
@@ -12,7 +16,11 @@ export interface PostInvestigationTooltipContent {
 
 /** Status sentence and artifact URLs. The session's own dashboard link is omitted. */
 export function postInvestigationTooltip(session: TooltipSession): PostInvestigationTooltipContent {
-  const status = session.post_investigation_acted ? ACTED : RAN;
+  const status = session.post_investigation_in_progress
+    ? IN_PROGRESS
+    : session.post_investigation_acted
+      ? ACTED
+      : RAN;
   return { status, links: artifactLinks(session.id, session.post_investigation_links) };
 }
 

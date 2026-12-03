@@ -13,6 +13,17 @@ describe('postInvestigationTooltip', () => {
     });
   });
 
+  it('says in progress while the stage is running', () => {
+    expect(postInvestigationTooltip({
+      id: sessionId,
+      post_investigation_acted: false,
+      post_investigation_in_progress: true,
+    })).toEqual({
+      status: 'Post-investigation in progress',
+      links: [],
+    });
+  });
+
   it('lists artifact urls and omits this session link', () => {
     expect(postInvestigationTooltip({
       id: sessionId,

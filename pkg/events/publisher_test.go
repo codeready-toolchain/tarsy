@@ -377,6 +377,30 @@ func TestSessionScoreUpdatedPayload_JSON(t *testing.T) {
 	assert.Contains(t, string(data), `"scoring_status":"in_progress"`)
 }
 
+func TestSessionPostInvestigationUpdatedPayload_JSON(t *testing.T) {
+	payload := SessionPostInvestigationUpdatedPayload{
+		BasePayload: BasePayload{
+			Type:      EventTypeSessionPostInvestigationUpdated,
+			SessionID: "sess-501",
+			Timestamp: "2026-03-10T14:05:00Z",
+		},
+		InProgress: true,
+	}
+
+	data, err := json.Marshal(payload)
+	require.NoError(t, err)
+
+	var decoded SessionPostInvestigationUpdatedPayload
+	require.NoError(t, json.Unmarshal(data, &decoded))
+
+	assert.Equal(t, EventTypeSessionPostInvestigationUpdated, decoded.Type)
+	assert.Equal(t, "sess-501", decoded.SessionID)
+	assert.True(t, decoded.InProgress)
+
+	assert.Contains(t, string(data), `"type":"session.post_investigation_updated"`)
+	assert.Contains(t, string(data), `"in_progress":true`)
+}
+
 func TestReviewStatusPayload_OmitsNilFields(t *testing.T) {
 	rs := "needs_review"
 	payload := ReviewStatusPayload{

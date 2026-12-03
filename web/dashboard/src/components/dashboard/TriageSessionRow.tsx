@@ -8,6 +8,7 @@ import {
   Box,
   Checkbox,
   Chip,
+  CircularProgress,
 } from '@mui/material';
 import {
   PersonRemove,
@@ -31,7 +32,7 @@ import { formatTimestamp, formatCancelAttribution } from '../../utils/format.ts'
 import { sessionDetailPath } from '../../constants/routes.ts';
 import { SESSION_STATUS } from '../../constants/sessionStatus.ts';
 import type { DashboardSessionItem } from '../../types/session.ts';
-import { actionStageChipStyles } from './sessionActionChipSx.ts';
+import { actionStageChipStyles, postInvestigationChipStyles } from './sessionActionChipSx.ts';
 import { PostInvestigationTooltip } from './postInvestigationTooltip.tsx';
 
 export type TriageGroup = 'investigating' | 'needs_review' | 'in_progress' | 'reviewed';
@@ -155,14 +156,20 @@ export function TriageSessionRow({
           {session.has_post_investigation && (
             <PostInvestigationTooltip session={session}>
               <Chip
-                icon={<AssignmentTurnedInOutlined sx={{ fontSize: '0.875rem' }} />}
+                icon={session.post_investigation_in_progress
+                  ? <CircularProgress size={14} color="inherit" />
+                  : <AssignmentTurnedInOutlined sx={{ fontSize: '0.875rem' }} />}
                 label="Post-investigation"
                 size="small"
                 variant="outlined"
                 tabIndex={0}
                 sx={(theme) => ({
                   ...iconOnlyChipSx,
-                  ...actionStageChipStyles(theme, session.post_investigation_acted),
+                  ...postInvestigationChipStyles(
+                    theme,
+                    session.post_investigation_acted,
+                    !!session.post_investigation_in_progress,
+                  ),
                 })}
               />
             </PostInvestigationTooltip>

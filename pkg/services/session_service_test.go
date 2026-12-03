@@ -3483,6 +3483,11 @@ func TestSessionService_ListSessionsForDashboard_LabelScope(t *testing.T) {
 // seedTypedStage adds a completed stage of the given type to a session and returns its ID.
 func seedTypedStage(t *testing.T, client *ent.Client, sessionID, name string, index int, stageType stage.StageType, actionsExecuted *bool) string {
 	t.Helper()
+	return seedTypedStageWithStatus(t, client, sessionID, name, index, stageType, actionsExecuted, stage.StatusCompleted)
+}
+
+func seedTypedStageWithStatus(t *testing.T, client *ent.Client, sessionID, name string, index int, stageType stage.StageType, actionsExecuted *bool, status stage.Status) string {
+	t.Helper()
 	id := uuid.New().String()
 	client.Stage.Create().
 		SetID(id).
@@ -3492,7 +3497,7 @@ func seedTypedStage(t *testing.T, client *ent.Client, sessionID, name string, in
 		SetStageType(stageType).
 		SetNillableActionsExecuted(actionsExecuted).
 		SetExpectedAgentCount(1).
-		SetStatus(stage.StatusCompleted).
+		SetStatus(status).
 		SaveX(context.Background())
 	return id
 }
@@ -3544,6 +3549,10 @@ func TestSessionService_ListSessionsForDashboard_PostInvestigation(t *testing.T)
 	failed := seedDashboardSession(t, client.Client, "Failed run data", "pod-crash", "k8s-analysis", 100, 50, 150, 0)
 	seedTypedStage(t, client.Client, failed, "file-ticket", 2, stage.StageTypePostInvestigation, nil)
 
+	// An in-progress post-investigation stage has no outcome yet.
+	running := seedDashboardSession(t, client.Client, "Running data", "pod-crash", "k8s-analysis", 100, 50, 150, 0)
+	seedTypedStageWithStatus(t, client.Client, running, "file-ticket", 2, stage.StageTypePostInvestigation, nil, stage.StatusActive)
+
 	// An action stage that acted is not a post-investigation outcome.
 	actionOnly := seedDashboardSession(t, client.Client, "Action only data", "pod-crash", "k8s-analysis", 100, 50, 150, 0)
 	actionStage := seedTypedStage(t, client.Client, actionOnly, "Remediation", 2, stage.StageTypeAction, new(true))
@@ -3560,13 +3569,14 @@ func TestSessionService_ListSessionsForDashboard_PostInvestigation(t *testing.T)
 		return result
 	}
 
-	t.Run("list rows carry has_post_investigation and post_investigation_acted", func(t *testing.T) {
-		want := map[string][2]bool{
-			acted:      {true, true},
-			noAction:   {true, false},
-			failed:     {true, false},
-			actionOnly: {false, false},
-			plain:      {false, false},
+	t.Run("list rows carry has_post_investigation, post_investigation_acted and post_investigation_in_progress", func(t *testing.T) {
+		want := map[string][3]bool{
+			acted:      {true, true, false},
+			noAction:   {true, false, false},
+			failed:     {true, false, false},
+			running:    {true, false, true},
+			actionOnly: {false, false, false},
+			plain:      {false, false, false},
 		}
 		result := list(t, "")
 		require.Len(t, result.Sessions, len(want))
@@ -3574,6 +3584,7 @@ func TestSessionService_ListSessionsForDashboard_PostInvestigation(t *testing.T)
 			w := want[s.ID]
 			assert.Equal(t, w[0], s.HasPostInvestigation, "has_post_investigation for %s", s.ID)
 			assert.Equal(t, w[1], s.PostInvestigationActed, "post_investigation_acted for %s", s.ID)
+			assert.Equal(t, w[2], s.PostInvestigationInProgress, "post_investigation_in_progress for %s", s.ID)
 			switch s.ID {
 			case acted:
 				assert.Equal(t, []string{
@@ -3598,7 +3609,7 @@ func TestSessionService_ListSessionsForDashboard_PostInvestigation(t *testing.T)
 		want   []string
 	}{
 		{models.PostInvestigationActed, []string{acted}},
-		{models.PostInvestigationRan, []string{acted, noAction, failed}},
+		{models.PostInvestigationRan, []string{acted, noAction, failed, running}},
 		{models.PostInvestigationNone, []string{actionOnly, plain}},
 	}
 	for _, tt := range tests {

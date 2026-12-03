@@ -153,6 +153,10 @@ func (m *mockEventPublisher) PublishSessionScoreUpdated(_ context.Context, _ str
 	return nil
 }
 
+func (m *mockEventPublisher) PublishSessionPostInvestigationUpdated(_ context.Context, _ string, _ events.SessionPostInvestigationUpdatedPayload) error {
+	return nil
+}
+
 func TestWorker_PublishReviewStatusNilPublisher(t *testing.T) {
 	cfg := testQueueConfig()
 	w := NewWorker("worker-1", "pod-1", nil, cfg, nil, nil, nil, nil, nil)

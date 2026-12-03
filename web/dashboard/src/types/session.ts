@@ -39,6 +39,8 @@ export interface DashboardSessionItem {
   actions_executed: boolean | null;
   has_post_investigation: boolean;
   post_investigation_acted: boolean;
+  /** True while a post-investigation stage is pending or active. */
+  post_investigation_in_progress?: boolean;
   /** http(s) URLs from post-investigation memos. Absent when there are none. */
   post_investigation_links?: string[];
   chat_message_count: number;

@@ -347,6 +347,9 @@ func (p *cancelTestPublisher) PublishReviewStatus(_ context.Context, _ string, p
 func (p *cancelTestPublisher) PublishSessionScoreUpdated(context.Context, string, events.SessionScoreUpdatedPayload) error {
 	return nil
 }
+func (p *cancelTestPublisher) PublishSessionPostInvestigationUpdated(context.Context, string, events.SessionPostInvestigationUpdatedPayload) error {
+	return nil
+}
 
 func TestCancelSessionHandler_Validation(t *testing.T) {
 	s := &Server{}

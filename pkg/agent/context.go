@@ -244,6 +244,7 @@ type EventPublisher interface {
 	PublishExecutionStatus(ctx context.Context, sessionID string, payload events.ExecutionStatusPayload) error
 	PublishReviewStatus(ctx context.Context, sessionID string, payload events.ReviewStatusPayload) error
 	PublishSessionScoreUpdated(ctx context.Context, sessionID string, payload events.SessionScoreUpdatedPayload) error
+	PublishSessionPostInvestigationUpdated(ctx context.Context, sessionID string, payload events.SessionPostInvestigationUpdatedPayload) error
 }
 
 // SubAgentResultCollector provides push-based delivery of completed sub-agent

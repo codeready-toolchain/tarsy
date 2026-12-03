@@ -44,6 +44,7 @@ function makeSession(overrides: Partial<DashboardSessionItem> = {}): DashboardSe
     actions_executed: null,
     has_post_investigation: false,
     post_investigation_acted: false,
+    post_investigation_in_progress: false,
     chat_message_count: 0,
     provider_fallback_count: 0,
     current_stage_index: null,
@@ -125,6 +126,20 @@ describe('SessionListItem post-investigation indicator', () => {
     await user.hover(screen.getByTestId('AssignmentTurnedInOutlinedIcon'));
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent(tooltipText);
+  });
+
+  it('shows a spinner and in-progress tooltip while the stage is running', async () => {
+    const user = userEvent.setup();
+    renderItem(makeSession({
+      has_post_investigation: true,
+      post_investigation_in_progress: true,
+    }));
+
+    const spinner = screen.getByRole('progressbar');
+    expect(screen.queryByTestId('AssignmentTurnedInOutlinedIcon')).not.toBeInTheDocument();
+
+    await user.hover(spinner);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Post-investigation in progress');
   });
 
   it('appends artifact urls and omits the session link', async () => {

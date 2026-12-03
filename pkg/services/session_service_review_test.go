@@ -1258,6 +1258,14 @@ func TestGetTriageGroup_SessionIndicators(t *testing.T) {
 			SaveX(ctx)
 	}
 
+	// Post-investigation stage still running: no outcome yet.
+	runningID := seedDashboardSession(t, client.Client,
+		"Running indicator test", "pod-crash", "k8s-analysis", 100, 50, 150, 0)
+	client.AlertSession.UpdateOneID(runningID).
+		SetReviewStatus(alertsession.ReviewStatusNeedsReview).
+		ExecX(ctx)
+	seedTypedStageWithStatus(t, client.Client, runningID, "file-ticket", 2, stage.StageTypePostInvestigation, nil, stage.StatusActive)
+
 	// Plain session with no indicators as control.
 	plainID := seedReviewSession(t, service, "needs_review", "")
 
@@ -1265,7 +1273,7 @@ func TestGetTriageGroup_SessionIndicators(t *testing.T) {
 		models.TriageGroupParams{Page: 1, PageSize: 20})
 	require.NoError(t, err)
 
-	var foundIndicator, foundPlain bool
+	var foundIndicator, foundRunning, foundPlain bool
 	for _, s := range result.Sessions {
 		if s.ID == indicatorID {
 			foundIndicator = true
@@ -1281,6 +1289,13 @@ func TestGetTriageGroup_SessionIndicators(t *testing.T) {
 			assert.Equal(t, 3, s.ChatMessageCount, "should count chat messages")
 			assert.Equal(t, []string{"page"}, s.Labels)
 		}
+		if s.ID == runningID {
+			foundRunning = true
+			assert.True(t, s.HasPostInvestigation, "should detect the running post-investigation stage")
+			assert.False(t, s.PostInvestigationActed, "has no outcome while running")
+			assert.True(t, s.PostInvestigationInProgress, "should report the post-investigation stage is in progress")
+			assert.Nil(t, s.PostInvestigationLinks)
+		}
 		if s.ID == plainID {
 			foundPlain = true
 			assert.False(t, s.HasParallelStages)
@@ -1289,6 +1304,7 @@ func TestGetTriageGroup_SessionIndicators(t *testing.T) {
 			assert.Nil(t, s.ActionsExecuted)
 			assert.False(t, s.HasPostInvestigation)
 			assert.False(t, s.PostInvestigationActed)
+			assert.False(t, s.PostInvestigationInProgress)
 			assert.Nil(t, s.PostInvestigationLinks)
 			assert.Equal(t, 0, s.ProviderFallbackCount)
 			assert.Equal(t, 0, s.ChatMessageCount)
@@ -1296,5 +1312,6 @@ func TestGetTriageGroup_SessionIndicators(t *testing.T) {
 		}
 	}
 	require.True(t, foundIndicator, "indicator session should be in results")
+	require.True(t, foundRunning, "running session should be in results")
 	require.True(t, foundPlain, "plain session should be in results")
 }

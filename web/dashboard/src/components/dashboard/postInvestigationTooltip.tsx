@@ -3,7 +3,10 @@ import type { ReactElement } from 'react';
 import type { DashboardSessionItem } from '../../types/session.ts';
 import { postInvestigationTooltip, type PostInvestigationTooltipContent } from './postInvestigationTooltip.ts';
 
-type TooltipSession = Pick<DashboardSessionItem, 'id' | 'post_investigation_acted' | 'post_investigation_links'>;
+type TooltipSession = Pick<
+  DashboardSessionItem,
+  'id' | 'post_investigation_acted' | 'post_investigation_in_progress' | 'post_investigation_links'
+>;
 
 function TooltipTitle({ content }: { content: PostInvestigationTooltipContent }) {
   if (content.links.length === 0) {
