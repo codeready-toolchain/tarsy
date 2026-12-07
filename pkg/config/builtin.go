@@ -168,7 +168,7 @@ Complete the assigned task thoroughly and concisely.`,
 // only accepts --config, and relative paths resolve against the server's
 // working directory, so the file is written to an absolute cache path.
 const (
-	kubernetesMCPServerPackage = "kubernetes-mcp-server@0.1.2"
+	kubernetesMCPServerPackage = "kubernetes-mcp-server@0.2.0"
 	kubernetesMCPServerConfig  = `read_only = true
 disable_destructive = true
 log_file = "stderr"
