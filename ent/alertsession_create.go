@@ -176,6 +176,12 @@ func (_c *AlertSessionCreate) SetLabels(v []string) *AlertSessionCreate {
 	return _c
 }
 
+// SetFields sets the "fields" field.
+func (_c *AlertSessionCreate) SetFields(v map[string][]string) *AlertSessionCreate {
+	_c.mutation.SetFields(v)
+	return _c
+}
+
 // SetPostInvestigationSkips sets the "post_investigation_skips" field.
 func (_c *AlertSessionCreate) SetPostInvestigationSkips(v []schema.PostInvestigationSkip) *AlertSessionCreate {
 	_c.mutation.SetPostInvestigationSkips(v)
@@ -787,6 +793,10 @@ func (_c *AlertSessionCreate) createSpec() (*AlertSession, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Labels(); ok {
 		_spec.SetField(alertsession.FieldLabels, field.TypeJSON, value)
 		_node.Labels = value
+	}
+	if value, ok := _c.mutation.GetFields(); ok {
+		_spec.SetField(alertsession.FieldFields, field.TypeJSON, value)
+		_node.Fields = value
 	}
 	if value, ok := _c.mutation.PostInvestigationSkips(); ok {
 		_spec.SetField(alertsession.FieldPostInvestigationSkips, field.TypeJSON, value)

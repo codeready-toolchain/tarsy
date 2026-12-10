@@ -392,6 +392,9 @@ func (w *Worker) updateSessionTerminalStatus(ctx context.Context, session *ent.A
 	if result.Labels != nil {
 		update = update.SetLabels(*result.Labels)
 	}
+	if result.Fields != nil {
+		update = update.SetFields(result.Fields)
+	}
 	if result.Error != nil && result.Status != alertsession.StatusCancelled {
 		update = update.SetErrorMessage(result.Error.Error())
 	}

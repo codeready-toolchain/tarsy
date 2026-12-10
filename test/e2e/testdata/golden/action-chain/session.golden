@@ -29,6 +29,7 @@
   "feedback_edited": false,
   "feedback_edited_at": null,
   "feedback_edited_by": null,
+  "fields": null,
   "final_analysis": "COMPOSE-AMENDED-REPORT-BLOB",
   "has_action_stages": true,
   "has_parallel_stages": false,

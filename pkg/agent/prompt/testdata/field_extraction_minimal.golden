@@ -1,0 +1,20 @@
+## Final Analysis
+
+<!-- ANALYSIS_START -->
+Root cause: checkout and payments saturated node-17.example.internal.
+Recommendation: scale checkout.
+<!-- ANALYSIS_END -->
+
+## Original Alert
+
+<!-- ALERT_DATA_START -->
+{"alert_data_type":"text","raw_alert_text":"CPU high on node-17"}
+<!-- ALERT_DATA_END -->
+
+## Fields
+
+- hosts: Hostnames of the machines the analysis identifies as affected.
+  At most 5 values. Each value must fully match the pattern ^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$ (enforced).
+
+Return a JSON object. Keys are field names from the list. Each value is an array of strings.
+Omit a field that has no values. Return {} when no field has values.

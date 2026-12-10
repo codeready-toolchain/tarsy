@@ -14,6 +14,10 @@ type Config struct {
 	// builtin (Go-injected or a full YAML replace).
 	LabelMaps map[string]LabelMap
 
+	// Named field sets (catalog) for session field extraction. Omitted catalog
+	// is nil. There is no builtin entry.
+	FieldSets map[string]FieldSet
+
 	// System-wide defaults
 	Defaults *Defaults
 

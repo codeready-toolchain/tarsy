@@ -909,6 +909,124 @@ func TestExecutor_UnknownLabelMapFailOpen(t *testing.T) {
 	assert.Nil(t, result.Labels)
 }
 
+func sessionFieldsChain(fieldSet string) *config.ChainConfig {
+	return &config.ChainConfig{
+		AlertTypes: []string{"test-alert"},
+		FieldSet:   fieldSet,
+		Stages: []config.StageConfig{
+			{
+				Name:   "investigation",
+				Agents: []config.StageAgentConfig{{Name: "TestAgent"}},
+			},
+		},
+	}
+}
+
+func sessionFieldsCatalog() map[string]config.FieldSet {
+	return map[string]config.FieldSet{
+		"incident": {Fields: []config.FieldSpec{
+			{Name: "hosts", Description: "Affected hosts."},
+			{Name: "services", Description: "Causing services.", RequiredLabels: []string{"action"}},
+		}},
+	}
+}
+
+func TestExecutor_SessionFields(t *testing.T) {
+	entClient, _ := util.SetupTestDatabase(t)
+
+	llm := &mockLLMClient{
+		responses: []mockLLMResponse{
+			{chunks: []agent.Chunk{&agent.TextChunk{Content: "checkout overloaded node-17."}}},
+			{chunks: []agent.Chunk{&agent.TextChunk{Content: "checkout overloaded node-17.\nLABELS: action"}}},
+			{chunks: []agent.Chunk{&agent.TextChunk{Content: `{"hosts": ["node-17"], "services": ["checkout"]}`}}},
+		},
+	}
+
+	cfg := testConfig("test-chain", sessionFieldsChain("incident"))
+	cfg.FieldSets = sessionFieldsCatalog()
+	executor := NewRealSessionExecutor(cfg, entClient, llm, nil, nil, nil, nil, nil)
+	session := createExecutorTestSession(t, entClient, "test-chain")
+
+	result := executor.Execute(t.Context(), session)
+	require.NotNil(t, result)
+	assert.Equal(t, alertsession.StatusCompleted, result.Status)
+	assert.Equal(t, "checkout overloaded node-17.", result.ExecutiveSummary)
+	require.NotNil(t, result.Labels)
+	assert.Equal(t, []string{"action"}, *result.Labels)
+	assert.Equal(t, map[string][]string{"hosts": {"node-17"}, "services": {"checkout"}}, result.Fields)
+	assert.Equal(t, 3, llm.callCount)
+
+	// The extraction is recorded on the exec-summary stage.
+	interactions, err := entClient.LLMInteraction.Query().
+		Where(llminteraction.InteractionTypeEQ(llminteraction.InteractionTypeFieldExtraction)).
+		WithStage().
+		All(t.Context())
+	require.NoError(t, err)
+	require.Len(t, interactions, 1)
+	require.NotNil(t, interactions[0].Edges.Stage)
+	assert.Equal(t, stage.StageTypeExecSummary, interactions[0].Edges.Stage.StageType)
+}
+
+func TestExecutor_SessionFieldsDisabled(t *testing.T) {
+	tests := []struct {
+		name            string
+		defaultFieldSet string
+		chainFieldSet   string
+	}{
+		{name: "no field set selected"},
+		{name: "chain opts out with none", defaultFieldSet: "incident", chainFieldSet: config.FieldSetNone},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entClient, _ := util.SetupTestDatabase(t)
+			llm := &mockLLMClient{
+				responses: []mockLLMResponse{
+					{chunks: []agent.Chunk{&agent.TextChunk{Content: "checkout overloaded node-17."}}},
+					{chunks: []agent.Chunk{&agent.TextChunk{Content: "Summary.\nLABELS: action"}}},
+				},
+			}
+			cfg := testConfig("test-chain", sessionFieldsChain(tt.chainFieldSet))
+			cfg.FieldSets = sessionFieldsCatalog()
+			cfg.Defaults.FieldSet = tt.defaultFieldSet
+			executor := NewRealSessionExecutor(cfg, entClient, llm, nil, nil, nil, nil, nil)
+			session := createExecutorTestSession(t, entClient, "test-chain")
+
+			result := executor.Execute(t.Context(), session)
+			require.NotNil(t, result)
+			assert.Equal(t, alertsession.StatusCompleted, result.Status)
+			assert.Nil(t, result.Fields)
+			assert.Equal(t, 2, llm.callCount, "no extraction call")
+		})
+	}
+}
+
+func TestExecutor_SessionFieldsSurviveSummaryFailure(t *testing.T) {
+	entClient, _ := util.SetupTestDatabase(t)
+
+	llm := &mockLLMClient{
+		responses: []mockLLMResponse{
+			{chunks: []agent.Chunk{&agent.TextChunk{Content: "OOM killed pod on node-17."}}},
+			{err: fmt.Errorf("executive summary LLM timeout")},
+			{chunks: []agent.Chunk{&agent.TextChunk{Content: `{"hosts": ["node-17"]}`}}},
+		},
+	}
+
+	cfg := testConfig("test-chain", sessionFieldsChain(""))
+	cfg.FieldSets = sessionFieldsCatalog()
+	cfg.Defaults.FieldSet = "incident"
+	executor := NewRealSessionExecutor(cfg, entClient, llm, nil, nil, nil, nil, nil)
+	session := createExecutorTestSession(t, entClient, "test-chain")
+
+	result := executor.Execute(t.Context(), session)
+	require.NotNil(t, result)
+	assert.Equal(t, alertsession.StatusCompleted, result.Status)
+	assert.Empty(t, result.ExecutiveSummary)
+	assert.NotEmpty(t, result.ExecutiveSummaryError)
+	assert.Nil(t, result.Labels)
+	assert.Equal(t, map[string][]string{"hosts": {"node-17"}}, result.Fields,
+		"only the unconditional field applies when labels are unknown")
+}
+
 func TestExecutor_MultiAgentAllSucceed(t *testing.T) {
 	entClient, _ := util.SetupTestDatabase(t)
 

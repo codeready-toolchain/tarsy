@@ -2354,6 +2354,7 @@ type AlertSessionMutation struct {
 	executive_summary_error        *string
 	labels                         *[]string
 	appendlabels                   []string
+	fields                         *map[string][]string
 	post_investigation_skips       *[]schema.PostInvestigationSkip
 	appendpost_investigation_skips []schema.PostInvestigationSkip
 	session_metadata               *map[string]interface{}
@@ -3072,6 +3073,55 @@ func (m *AlertSessionMutation) ResetLabels() {
 	m.labels = nil
 	m.appendlabels = nil
 	delete(m.clearedFields, alertsession.FieldLabels)
+}
+
+// SetFields sets the "fields" field.
+func (m *AlertSessionMutation) SetFields(value map[string][]string) {
+	m.fields = &value
+}
+
+// GetFields returns the value of the "fields" field in the mutation.
+func (m *AlertSessionMutation) GetFields() (r map[string][]string, exists bool) {
+	v := m.fields
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFields returns the old "fields" field's value of the AlertSession entity.
+// If the AlertSession object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlertSessionMutation) OldFields(ctx context.Context) (v map[string][]string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFields is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFields requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFields: %w", err)
+	}
+	return oldValue.Fields, nil
+}
+
+// ClearFields clears the value of the "fields" field.
+func (m *AlertSessionMutation) ClearFields() {
+	m.fields = nil
+	m.clearedFields[alertsession.FieldFields] = struct{}{}
+}
+
+// FieldsCleared returns if the "fields" field was cleared in this mutation.
+func (m *AlertSessionMutation) FieldsCleared() bool {
+	_, ok := m.clearedFields[alertsession.FieldFields]
+	return ok
+}
+
+// ResetFields resets all changes to the "fields" field.
+func (m *AlertSessionMutation) ResetFields() {
+	m.fields = nil
+	delete(m.clearedFields, alertsession.FieldFields)
 }
 
 // SetPostInvestigationSkips sets the "post_investigation_skips" field.
@@ -4794,7 +4844,7 @@ func (m *AlertSessionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AlertSessionMutation) Fields() []string {
-	fields := make([]string, 0, 33)
+	fields := make([]string, 0, 34)
 	if m.alert_data != nil {
 		fields = append(fields, alertsession.FieldAlertData)
 	}
@@ -4830,6 +4880,9 @@ func (m *AlertSessionMutation) Fields() []string {
 	}
 	if m.labels != nil {
 		fields = append(fields, alertsession.FieldLabels)
+	}
+	if m.fields != nil {
+		fields = append(fields, alertsession.FieldFields)
 	}
 	if m.post_investigation_skips != nil {
 		fields = append(fields, alertsession.FieldPostInvestigationSkips)
@@ -4926,6 +4979,8 @@ func (m *AlertSessionMutation) Field(name string) (ent.Value, bool) {
 		return m.ExecutiveSummaryError()
 	case alertsession.FieldLabels:
 		return m.Labels()
+	case alertsession.FieldFields:
+		return m.GetFields()
 	case alertsession.FieldPostInvestigationSkips:
 		return m.PostInvestigationSkips()
 	case alertsession.FieldSessionMetadata:
@@ -5001,6 +5056,8 @@ func (m *AlertSessionMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldExecutiveSummaryError(ctx)
 	case alertsession.FieldLabels:
 		return m.OldLabels(ctx)
+	case alertsession.FieldFields:
+		return m.OldFields(ctx)
 	case alertsession.FieldPostInvestigationSkips:
 		return m.OldPostInvestigationSkips(ctx)
 	case alertsession.FieldSessionMetadata:
@@ -5135,6 +5192,13 @@ func (m *AlertSessionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetLabels(v)
+		return nil
+	case alertsession.FieldFields:
+		v, ok := value.(map[string][]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFields(v)
 		return nil
 	case alertsession.FieldPostInvestigationSkips:
 		v, ok := value.([]schema.PostInvestigationSkip)
@@ -5352,6 +5416,9 @@ func (m *AlertSessionMutation) ClearedFields() []string {
 	if m.FieldCleared(alertsession.FieldLabels) {
 		fields = append(fields, alertsession.FieldLabels)
 	}
+	if m.FieldCleared(alertsession.FieldFields) {
+		fields = append(fields, alertsession.FieldFields)
+	}
 	if m.FieldCleared(alertsession.FieldPostInvestigationSkips) {
 		fields = append(fields, alertsession.FieldPostInvestigationSkips)
 	}
@@ -5449,6 +5516,9 @@ func (m *AlertSessionMutation) ClearField(name string) error {
 		return nil
 	case alertsession.FieldLabels:
 		m.ClearLabels()
+		return nil
+	case alertsession.FieldFields:
+		m.ClearFields()
 		return nil
 	case alertsession.FieldPostInvestigationSkips:
 		m.ClearPostInvestigationSkips()
@@ -5553,6 +5623,9 @@ func (m *AlertSessionMutation) ResetField(name string) error {
 		return nil
 	case alertsession.FieldLabels:
 		m.ResetLabels()
+		return nil
+	case alertsession.FieldFields:
+		m.ResetFields()
 		return nil
 	case alertsession.FieldPostInvestigationSkips:
 		m.ResetPostInvestigationSkips()

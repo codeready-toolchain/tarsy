@@ -89,6 +89,10 @@ type ExecutionResult struct {
 	// (parse failure after reminder, skipped/failed summary). Non-nil including
 	// &[]string{} = persist that slice.
 	Labels *[]string
+	// Fields is set only by exec summary when a field set is active. Nil =
+	// leave session fields NULL (extraction failed, no field set). A non-nil
+	// map, including an empty one, is persisted as is.
+	Fields map[string][]string
 }
 
 // KeepCompletedWrapUp reports whether a successful wrap-up should keep status

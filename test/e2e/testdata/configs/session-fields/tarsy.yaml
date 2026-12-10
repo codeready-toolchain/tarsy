@@ -1,0 +1,47 @@
+defaults:
+  llm_provider: "test-provider"
+  llm_backend: "google-native"
+
+mcp_servers:
+  test-mcp:
+    transport:
+      type: stdio
+      command: mock
+  # Built-in KubernetesAgent requires this server for validation.
+  kubernetes-server:
+    transport:
+      type: stdio
+      command: mock
+
+field_sets:
+  incident:
+    instructions: |
+      Values must come from tool output cited in the analysis.
+    fields:
+      - name: hosts
+        description: Hostnames of the machines the analysis identifies as affected.
+        pattern: '[a-z0-9]([-a-z0-9.]*[a-z0-9])?'
+        max_values: 5
+      - name: services
+        description: Names of the services the analysis identifies as the cause.
+        required_labels: [action]
+
+agents:
+  Investigator:
+    mcp_servers: [test-mcp]
+    custom_instructions: "You are Investigator, gathering evidence about the alert."
+
+agent_chains:
+  fields-chain:
+    alert_types: [test-fields]
+    field_set: incident
+    stages:
+      - name: investigation
+        agents:
+          - name: Investigator
+  plain-chain:
+    alert_types: [test-plain]
+    stages:
+      - name: investigation
+        agents:
+          - name: Investigator

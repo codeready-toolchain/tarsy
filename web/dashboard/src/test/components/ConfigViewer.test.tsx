@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SystemConfigResponse } from '../../types/system';
 
@@ -27,6 +27,7 @@ function makeConfig(
     },
     fallback_lists: {},
     label_maps: {},
+    field_sets: {},
     agents: {},
     chains: {},
     mcp_servers: {},
@@ -154,6 +155,31 @@ describe('ConfigViewer label maps', () => {
 
     await user.click(await screen.findByText('Label maps'));
     expect(await screen.findByText('builtin')).toBeInTheDocument();
+  });
+});
+
+describe('ConfigViewer field sets', () => {
+  it('shows a field set catalog entry and the chain selector', async () => {
+    mockGetSystemConfig.mockResolvedValue(
+      makeConfig(true, {
+        field_sets: {
+          incident: {
+            fields: [{ name: 'hosts', description: 'Affected hosts.', max_values: 10 }],
+          },
+        },
+        chains: {
+          'incident-chain': { alert_types: ['pod-crash'], stages: [], field_set: 'incident' },
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    const { container } = render(<ConfigViewer />);
+
+    await user.click(await screen.findByText('Field sets'));
+    await waitFor(() => expect(container).toHaveTextContent('Affected hosts.'));
+
+    await user.click(screen.getByText('incident-chain'));
+    expect(await screen.findByText('field_set')).toBeInTheDocument();
   });
 });
 

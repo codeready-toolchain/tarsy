@@ -1077,6 +1077,48 @@ func TestUpdateSessionTerminalStatus_ReviewInit(t *testing.T) {
 		assert.Equal(t, []string{"page"}, updated.Labels)
 	})
 
+	t.Run("session fields three-state persist", func(t *testing.T) {
+		cases := []struct {
+			name   string
+			fields map[string][]string
+		}{
+			{name: "nil leaves column null", fields: nil},
+			{name: "empty map writes an empty object", fields: map[string][]string{}},
+			{name: "values are persisted", fields: map[string][]string{"hosts": {"node-17", "node-18"}}},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				session := createTestSession(ctx, t, client)
+				client.AlertSession.UpdateOneID(session.ID).
+					SetStatus(alertsession.StatusInProgress).
+					SetStartedAt(time.Now()).
+					ExecX(ctx)
+
+				w := NewWorker("test-worker", "test-pod", client, cfg, nil, nil, nil, nil, nil)
+				_, _, err := w.updateSessionTerminalStatus(ctx, session, &ExecutionResult{
+					Status:        alertsession.StatusCompleted,
+					FinalAnalysis: "done",
+					Fields:        tc.fields,
+				})
+				require.NoError(t, err)
+
+				var raw *string
+				require.NoError(t, dbClient.DB().QueryRowContext(ctx,
+					`SELECT fields::text FROM alert_sessions WHERE session_id = $1`, session.ID).Scan(&raw))
+				switch {
+				case tc.fields == nil:
+					assert.Nil(t, raw)
+				case len(tc.fields) == 0:
+					require.NotNil(t, raw)
+					assert.Equal(t, "{}", *raw)
+				default:
+					updated := client.AlertSession.GetX(ctx, session.ID)
+					assert.Equal(t, tc.fields, updated.Fields)
+				}
+			})
+		}
+	})
+
 	t.Run("cancelled sets review_status to reviewed with nil quality_rating", func(t *testing.T) {
 		session := createTestSession(ctx, t, client)
 		client.AlertSession.UpdateOneID(session.ID).

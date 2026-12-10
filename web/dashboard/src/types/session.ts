@@ -100,6 +100,8 @@ export interface SessionDetailResponse {
   executive_summary: string | null;
   executive_summary_error: string | null;
   labels: string[] | null;
+  /** Session fields: null (none / failed / running), {} (no values), or name → values. */
+  fields: Record<string, string[]> | null;
   runbook_url: string | null;
   slack_message_fingerprint?: string | null;
   mcp_selection?: Record<string, unknown>;
@@ -174,6 +176,8 @@ export interface SessionStatusResponse {
   cancelled_by?: string | null;
   cancel_reason?: string | null;
   labels: string[] | null;
+  /** Session fields: null (none / failed / running), {} (no values), or name → values. */
+  fields: Record<string, string[]> | null;
   review_status?: string | null;
   assignee?: string | null;
   quality_rating?: string | null;

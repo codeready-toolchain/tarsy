@@ -245,6 +245,18 @@ function StructuredConfig({ config }: { config: SystemConfigResponse }) {
         )}
       </ConfigSection>
 
+      <ConfigSection title="Field sets" count={Object.keys(config.field_sets).length}>
+        {Object.keys(config.field_sets).length === 0 ? (
+          <EmptyNote />
+        ) : (
+          Object.entries(config.field_sets).map(([name, entry]) => (
+            <NamedEntry key={name} name={name}>
+              <KeyValueBlock data={entry} />
+            </NamedEntry>
+          ))
+        )}
+      </ConfigSection>
+
       <ConfigSection title="Queue" count={config.queue ? 1 : 0}>
         {config.queue ? <KeyValueBlock data={config.queue} /> : <EmptyNote />}
       </ConfigSection>
@@ -584,6 +596,7 @@ function ChainDetails({ chain }: { chain: ChainConfigView }) {
       <Field label="llm_backend" value={chain.llm_backend} />
       <Field label="fallback_list" value={chain.fallback_list} />
       <Field label="label_map" value={chain.label_map} />
+      <Field label="field_set" value={chain.field_set} />
       <Field label="max_iterations" value={chain.max_iterations} />
       <Field label="mcp_servers" value={<ChipList items={chain.mcp_servers} />} />
       <Box sx={{ mt: 1 }}>

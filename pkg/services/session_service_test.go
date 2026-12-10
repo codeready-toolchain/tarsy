@@ -3817,6 +3817,45 @@ func TestSessionService_GetSessionStatus(t *testing.T) {
 		assert.Contains(t, string(detailRaw), `"labels":["page"]`)
 	})
 
+	t.Run("fields null vs empty object vs populated", func(t *testing.T) {
+		req := models.CreateSessionRequest{
+			SessionID: uuid.New().String(),
+			AlertData: "fields json",
+			AgentType: "kubernetes",
+			ChainID:   "k8s-analysis",
+		}
+		session, err := service.CreateSession(ctx, req)
+		require.NoError(t, err)
+
+		assertFieldsJSON := func(t *testing.T, want string) {
+			t.Helper()
+			status, err := service.GetSessionStatus(ctx, session.ID)
+			require.NoError(t, err)
+			raw, err := json.Marshal(status)
+			require.NoError(t, err)
+			assert.Contains(t, string(raw), `"fields":`+want)
+
+			detail, err := service.GetSessionDetail(ctx, session.ID)
+			require.NoError(t, err)
+			raw, err = json.Marshal(detail)
+			require.NoError(t, err)
+			assert.Contains(t, string(raw), `"fields":`+want)
+		}
+
+		assertFieldsJSON(t, "null")
+
+		require.NoError(t, client.AlertSession.UpdateOneID(session.ID).
+			SetStatus(alertsession.StatusCompleted).
+			SetFields(map[string][]string{}).
+			Exec(ctx))
+		assertFieldsJSON(t, "{}")
+
+		require.NoError(t, client.AlertSession.UpdateOneID(session.ID).
+			SetFields(map[string][]string{"hosts": {"node-17"}}).
+			Exec(ctx))
+		assertFieldsJSON(t, `{"hosts":["node-17"]}`)
+	})
+
 	t.Run("copies review columns onto status", func(t *testing.T) {
 		tests := []struct {
 			name                      string

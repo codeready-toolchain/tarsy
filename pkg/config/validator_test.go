@@ -6168,6 +6168,174 @@ func TestValidateAll_LabelMaps(t *testing.T) {
 	})
 }
 
+func TestValidateFieldSets(t *testing.T) {
+	intPtr := func(v int) *int { return &v }
+	one := func(f FieldSpec) map[string]FieldSet {
+		return map[string]FieldSet{"incident": {Fields: []FieldSpec{f}}}
+	}
+	hosts := FieldSpec{Name: "hosts", Description: "Hosts."}
+	builtinMaps := map[string]LabelMap{LabelMapBuiltin: BuiltinLabelMap()}
+
+	tests := []struct {
+		name    string
+		cfg     *Config
+		wantErr string
+	}{
+		{
+			name: "nil catalog and empty selectors pass",
+			cfg:  &Config{Defaults: &Defaults{}},
+		},
+		{
+			name: "valid set with every option",
+			cfg: &Config{
+				LabelMaps: builtinMaps,
+				FieldSets: one(FieldSpec{
+					Name: "hosts", Description: "Hosts.", Pattern: `[a-z0-9.-]+`,
+					MaxValues: intPtr(100), RequiredLabels: []string{"action", "watch"},
+				}),
+				Defaults:      &Defaults{FieldSet: "incident"},
+				ChainRegistry: NewChainRegistry(map[string]*ChainConfig{"c1": {}}),
+			},
+		},
+		{
+			name: "none selector on chain passes",
+			cfg: &Config{
+				FieldSets:     one(hosts),
+				Defaults:      &Defaults{FieldSet: "incident"},
+				ChainRegistry: NewChainRegistry(map[string]*ChainConfig{"c1": {FieldSet: FieldSetNone}}),
+			},
+		},
+		{
+			name:    "reserved none as catalog key",
+			cfg:     &Config{FieldSets: map[string]FieldSet{FieldSetNone: {Fields: []FieldSpec{hosts}}}},
+			wantErr: `field_sets 'none': "none" is a reserved selector`,
+		},
+		{
+			name:    "set without fields",
+			cfg:     &Config{FieldSets: map[string]FieldSet{"incident": {}}},
+			wantErr: "at least one field is required",
+		},
+		{
+			name:    "uppercase field name",
+			cfg:     &Config{FieldSets: one(FieldSpec{Name: "Hosts", Description: "Hosts."})},
+			wantErr: `name "Hosts" must match`,
+		},
+		{
+			name:    "field name starting with digit",
+			cfg:     &Config{FieldSets: one(FieldSpec{Name: "1hosts", Description: "Hosts."})},
+			wantErr: `name "1hosts" must match`,
+		},
+		{
+			name: "duplicate field name",
+			cfg: &Config{FieldSets: map[string]FieldSet{"incident": {Fields: []FieldSpec{
+				hosts, {Name: "hosts", Description: "Again."},
+			}}}},
+			wantErr: `duplicate field "hosts" (same as fields[0])`,
+		},
+		{
+			name:    "empty description",
+			cfg:     &Config{FieldSets: one(FieldSpec{Name: "hosts"})},
+			wantErr: "description must be non-empty",
+		},
+		{
+			name:    "invalid pattern",
+			cfg:     &Config{FieldSets: one(FieldSpec{Name: "hosts", Description: "Hosts.", Pattern: `(`})},
+			wantErr: "invalid RE2 pattern",
+		},
+		{
+			name:    "max_values zero",
+			cfg:     &Config{FieldSets: one(FieldSpec{Name: "hosts", Description: "Hosts.", MaxValues: intPtr(0)})},
+			wantErr: "must be between 1 and 100, got 0",
+		},
+		{
+			name:    "max_values above limit",
+			cfg:     &Config{FieldSets: one(FieldSpec{Name: "hosts", Description: "Hosts.", MaxValues: intPtr(101)})},
+			wantErr: "must be between 1 and 100, got 101",
+		},
+		{
+			name:    "empty required_labels list",
+			cfg:     &Config{FieldSets: one(FieldSpec{Name: "hosts", Description: "Hosts.", RequiredLabels: []string{}})},
+			wantErr: "must list at least one label when set",
+		},
+		{
+			name:    "duplicate required label case-insensitive",
+			cfg:     &Config{FieldSets: one(FieldSpec{Name: "hosts", Description: "Hosts.", RequiredLabels: []string{"action", "Action"}})},
+			wantErr: `duplicate label "Action"`,
+		},
+		{
+			name:    "unknown defaults selector",
+			cfg:     &Config{FieldSets: one(hosts), Defaults: &Defaults{FieldSet: "ghost"}},
+			wantErr: `unknown field set "ghost"`,
+		},
+		{
+			name: "unknown chain selector",
+			cfg: &Config{
+				FieldSets:     one(hosts),
+				ChainRegistry: NewChainRegistry(map[string]*ChainConfig{"c1": {FieldSet: "ghost"}}),
+			},
+			wantErr: `chain 'c1': field 'field_set': unknown field set "ghost"`,
+		},
+		{
+			name: "required label missing from the chain's label map",
+			cfg: &Config{
+				LabelMaps: builtinMaps,
+				FieldSets: one(FieldSpec{Name: "hosts", Description: "Hosts.", RequiredLabels: []string{"ban"}}),
+				ChainRegistry: NewChainRegistry(map[string]*ChainConfig{
+					"c1": {FieldSet: "incident"},
+				}),
+			},
+			wantErr: `field_sets.incident field "hosts" requires label "ban", which is not in the chain's label map`,
+		},
+		{
+			name: "required label checked against the chain's custom label map",
+			cfg: &Config{
+				LabelMaps: map[string]LabelMap{
+					LabelMapBuiltin: BuiltinLabelMap(),
+					"security":      {Labels: []LabelSpec{{Label: "ban", Description: "Ban."}}},
+				},
+				FieldSets: one(FieldSpec{Name: "users", Description: "Users.", RequiredLabels: []string{"BAN"}}),
+				ChainRegistry: NewChainRegistry(map[string]*ChainConfig{
+					"c1": {FieldSet: "incident", LabelMap: "security"},
+				}),
+			},
+		},
+		{
+			name: "required labels not checked for chains that do not select the set",
+			cfg: &Config{
+				LabelMaps: builtinMaps,
+				FieldSets: one(FieldSpec{Name: "users", Description: "Users.", RequiredLabels: []string{"ban"}}),
+				ChainRegistry: NewChainRegistry(map[string]*ChainConfig{
+					"c1": {},
+				}),
+			},
+		},
+		{
+			name: "required labels checked for chains that inherit defaults",
+			cfg: &Config{
+				LabelMaps: builtinMaps,
+				FieldSets: one(FieldSpec{Name: "users", Description: "Users.", RequiredLabels: []string{"ban"}}),
+				Defaults:  &Defaults{FieldSet: "incident"},
+				ChainRegistry: NewChainRegistry(map[string]*ChainConfig{
+					"c1": {},
+				}),
+			},
+			wantErr: `requires label "ban"`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := NewValidator(tt.cfg).validateFieldSets()
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tt.wantErr)
+		})
+	}
+}
+
 func TestReasoningEffortValidation(t *testing.T) {
 	captureLogs := func(t *testing.T) (*bytes.Buffer, func()) {
 		t.Helper()

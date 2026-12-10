@@ -29,6 +29,11 @@ type SingleShotConfig struct {
 	// LabelMap, when non-nil, parses the exec-summary LABELS trailer and
 	// issues at most one reminder Generate on the same conversation.
 	LabelMap *config.LabelMap
+
+	// FieldSet, when non-nil, runs one field-extraction Generate (fresh
+	// conversation, at most one reminder) after the main call, whether or not
+	// the main call succeeded. Fail-open: the result carries nil Fields on failure.
+	FieldSet *config.FieldSet
 }
 
 // SingleShotController executes a single LLM call with no MCP tools.
@@ -58,9 +63,16 @@ func NewSynthesisController(pb agent.PromptBuilder) *SingleShotController {
 
 // NewExecSummaryController creates a SingleShotController configured for executive summary.
 // prevStageContext receives the finalAnalysis text from the preceding investigation/synthesis stages.
-func NewExecSummaryController(pb agent.PromptBuilder, labelMap config.LabelMap) *SingleShotController {
+// fieldSet is nil when the chain has no active field set (no extraction call).
+func NewExecSummaryController(pb agent.PromptBuilder, labelMap config.LabelMap, fieldSet *config.FieldSet) *SingleShotController {
 	m := labelMap
 	m.Labels = slices.Clone(labelMap.Labels)
+	var fs *config.FieldSet
+	if fieldSet != nil {
+		clone := *fieldSet
+		clone.Fields = slices.Clone(fieldSet.Fields)
+		fs = &clone
+	}
 	return NewSingleShotController(SingleShotConfig{
 		BuildMessages: func(_ *agent.ExecutionContext, prevStageContext string) []agent.ConversationMessage {
 			return []agent.ConversationMessage{
@@ -71,6 +83,7 @@ func NewExecSummaryController(pb agent.PromptBuilder, labelMap config.LabelMap) 
 		ThinkingFallback: false,
 		InteractionLabel: llminteraction.InteractionTypeExecutiveSummary,
 		LabelMap:         &m,
+		FieldSet:         fs,
 	})
 }
 
@@ -89,14 +102,28 @@ func NewComposeController(pb agent.PromptBuilder) *SingleShotController {
 	})
 }
 
-// Run executes a single LLM call and returns the result.
+// Run executes a single LLM call and returns the result. When a field set is
+// configured, the field-extraction call follows (see runFieldExtraction).
 func (c *SingleShotController) Run(
 	ctx context.Context,
 	execCtx *agent.ExecutionContext,
 	prevStageContext string,
 ) (*agent.ExecutionResult, error) {
-	startTime := time.Now()
 	fbState := NewFallbackState(execCtx)
+	result, err := c.run(ctx, execCtx, prevStageContext, fbState)
+	if c.cfg.FieldSet == nil {
+		return result, err
+	}
+	return c.runFieldExtraction(ctx, execCtx, prevStageContext, fbState, result, err)
+}
+
+func (c *SingleShotController) run(
+	ctx context.Context,
+	execCtx *agent.ExecutionContext,
+	prevStageContext string,
+	fbState *FallbackState,
+) (*agent.ExecutionResult, error) {
+	startTime := time.Now()
 
 	// Initialize eventSeq from DB to avoid collisions with events created
 	// before this controller starts (consistent with IteratingController).

@@ -72,6 +72,23 @@ func (e *RealSessionExecutor) executeExecSummaryStage(ctx context.Context, input
 			execInput.labelMap = labelMap
 		}
 	}
+	if err == nil {
+		defaultsSel := ""
+		chainSel := ""
+		if e.cfg.Defaults != nil {
+			defaultsSel = e.cfg.Defaults.FieldSet
+		}
+		if input.chain != nil {
+			chainSel = input.chain.FieldSet
+		}
+		fieldSet, fieldErr := config.ResolveFieldSet(e.cfg.FieldSets, defaultsSel, chainSel)
+		if fieldErr != nil {
+			// Validated at load; never fail the summary over a field set.
+			logger.Warn("Failed to resolve field set; skipping field extraction", "error", fieldErr)
+		} else {
+			execInput.fieldSet = fieldSet
+		}
+	}
 	ar := e.executeResolvedAgent(ctx, execInput, stg, agentCfg, 0, config.AgentNameExecSummary, resolved, err)
 
 	if ar.labels != nil {
@@ -90,6 +107,7 @@ func (e *RealSessionExecutor) executeExecSummaryStage(ctx context.Context, input
 		status:        mapAgentStatusToSessionStatus(ar.status),
 		finalAnalysis: ar.finalAnalysis,
 		labels:        ar.labels,
+		fields:        ar.fields,
 		err:           ar.err,
 		agentResults:  []agentResult{ar},
 	}

@@ -48,6 +48,18 @@ func (m *mockScoringPromptBuilder) BuildExecutiveSummaryLabelsReminderPrompt(_ c
 	panic("unexpected call")
 }
 
+func (m *mockScoringPromptBuilder) BuildFieldExtractionSystemPrompt() string {
+	panic("unexpected call")
+}
+
+func (m *mockScoringPromptBuilder) BuildFieldExtractionUserPrompt(_, _ string, _ []string, _ config.FieldSet, _ []config.FieldSpec) string {
+	panic("unexpected call")
+}
+
+func (m *mockScoringPromptBuilder) BuildFieldExtractionReminderPrompt(_ string, _ []config.FieldSpec) string {
+	panic("unexpected call")
+}
+
 func (m *mockScoringPromptBuilder) BuildComposeSystemPrompt() string {
 	panic("unexpected call")
 }

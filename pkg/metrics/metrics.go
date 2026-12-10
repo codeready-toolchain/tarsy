@@ -73,6 +73,11 @@ var (
 		Name: "tarsy_session_labels_parse_failures_total",
 		Help: "Exec-summary LABELS trailer still invalid after one reminder.",
 	})
+
+	SessionFieldsParseFailuresTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "tarsy_session_fields_parse_failures_total",
+		Help: "Session field extraction still invalid after one reminder, or the reminder call failed.",
+	}, []string{"chain"})
 )
 
 // LLM call metrics.

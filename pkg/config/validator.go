@@ -24,7 +24,7 @@ func NewValidator(cfg *Config) *Validator {
 // ValidateAll performs comprehensive validation (fail-fast - stops at first error)
 func (v *Validator) ValidateAll() error {
 	// Validate in order: queue → agents → MCP servers → fallback lists →
-	// label maps → LLM providers → chains. Dependencies are validated before dependents.
+	// label maps → field sets → LLM providers → chains. Dependencies are validated before dependents.
 
 	if err := v.validateQueue(); err != nil {
 		return fmt.Errorf("queue validation failed: %w", err)
@@ -48,6 +48,10 @@ func (v *Validator) ValidateAll() error {
 
 	if err := v.validateLabelMaps(); err != nil {
 		return fmt.Errorf("label map validation failed: %w", err)
+	}
+
+	if err := v.validateFieldSets(); err != nil {
+		return fmt.Errorf("field set validation failed: %w", err)
 	}
 
 	if err := v.validateLLMProviders(); err != nil {
@@ -1506,6 +1510,139 @@ func (v *Validator) validateLabelMapSelector(selector, section, name, field stri
 	if _, ok := v.cfg.LabelMaps[selector]; !ok {
 		return NewValidationError(section, name, field,
 			fmt.Errorf("unknown label map %q", selector))
+	}
+	return nil
+}
+
+func (v *Validator) validateFieldSets() error {
+	for name, s := range v.cfg.FieldSets {
+		if err := validateFieldSetEntry(name, s); err != nil {
+			return err
+		}
+	}
+	if v.cfg.Defaults != nil {
+		if err := v.validateFieldSetSelector(v.cfg.Defaults.FieldSet, "defaults", ""); err != nil {
+			return err
+		}
+	}
+	if v.cfg.ChainRegistry == nil {
+		return nil
+	}
+	for chainID, chain := range v.cfg.ChainRegistry.GetAll() {
+		if err := v.validateFieldSetSelector(chain.FieldSet, "chain", chainID); err != nil {
+			return err
+		}
+		if err := v.validateChainFieldSetLabels(chainID, chain); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateFieldSetEntry(name string, s FieldSet) error {
+	if name == "" {
+		return NewValidationError("field_sets", "", "",
+			fmt.Errorf("field set name must be non-empty"))
+	}
+	if name == FieldSetNone {
+		return NewValidationError("field_sets", name, "",
+			fmt.Errorf("%q is a reserved selector and cannot be a field set name", FieldSetNone))
+	}
+	if len(s.Fields) == 0 {
+		return NewValidationError("field_sets", name, "fields",
+			fmt.Errorf("at least one field is required"))
+	}
+	seen := make(map[string]int, len(s.Fields))
+	for i, f := range s.Fields {
+		field := fmt.Sprintf("fields[%d]", i)
+		if !ValidFieldName(f.Name) {
+			return NewValidationError("field_sets", name, field+".name",
+				fmt.Errorf("name %q must match ^[a-z][a-z0-9_]{0,62}$", f.Name))
+		}
+		if prev, ok := seen[f.Name]; ok {
+			return NewValidationError("field_sets", name, field+".name",
+				fmt.Errorf("duplicate field %q (same as fields[%d])", f.Name, prev))
+		}
+		seen[f.Name] = i
+		if f.Description == "" {
+			return NewValidationError("field_sets", name, field+".description",
+				fmt.Errorf("description must be non-empty"))
+		}
+		if _, err := f.CompilePattern(); err != nil {
+			return NewValidationError("field_sets", name, field+".pattern",
+				fmt.Errorf("invalid RE2 pattern: %w", err))
+		}
+		if f.MaxValues != nil && (*f.MaxValues < 1 || *f.MaxValues > MaxFieldMaxValues) {
+			return NewValidationError("field_sets", name, field+".max_values",
+				fmt.Errorf("must be between 1 and %d, got %d", MaxFieldMaxValues, *f.MaxValues))
+		}
+		if f.RequiredLabels != nil && len(f.RequiredLabels) == 0 {
+			return NewValidationError("field_sets", name, field+".required_labels",
+				fmt.Errorf("must list at least one label when set"))
+		}
+		labels := make(map[string]bool, len(f.RequiredLabels))
+		for j, l := range f.RequiredLabels {
+			if l == "" {
+				return NewValidationError("field_sets", name, fmt.Sprintf("%s.required_labels[%d]", field, j),
+					fmt.Errorf("label must be non-empty"))
+			}
+			key := strings.ToLower(l)
+			if labels[key] {
+				return NewValidationError("field_sets", name, fmt.Sprintf("%s.required_labels[%d]", field, j),
+					fmt.Errorf("duplicate label %q", l))
+			}
+			labels[key] = true
+		}
+	}
+	return nil
+}
+
+func (v *Validator) validateFieldSetSelector(selector, section, name string) error {
+	if selector == "" || selector == FieldSetNone {
+		return nil
+	}
+	if _, ok := v.cfg.FieldSets[selector]; !ok {
+		return NewValidationError(section, name, "field_set",
+			fmt.Errorf("unknown field set %q", selector))
+	}
+	return nil
+}
+
+// validateChainFieldSetLabels checks that every required_labels entry of the
+// chain's resolved field set exists in the chain's resolved label map. A typo
+// would otherwise disable the field without any error.
+func (v *Validator) validateChainFieldSetLabels(chainID string, chain *ChainConfig) error {
+	var defaultFieldSet, defaultLabelMap string
+	if v.cfg.Defaults != nil {
+		defaultFieldSet = v.cfg.Defaults.FieldSet
+		defaultLabelMap = v.cfg.Defaults.LabelMap
+	}
+	set, err := ResolveFieldSet(v.cfg.FieldSets, defaultFieldSet, chain.FieldSet)
+	if err != nil {
+		return NewValidationError("chain", chainID, "field_set", err)
+	}
+	if set == nil {
+		return nil
+	}
+	labelMap, err := ResolveLabelMap(v.cfg.LabelMaps, defaultLabelMap, chain.LabelMap)
+	if err != nil {
+		return NewValidationError("chain", chainID, "label_map", err)
+	}
+	known := make(map[string]bool, len(labelMap.Labels))
+	for _, spec := range labelMap.Labels {
+		known[strings.ToLower(spec.Label)] = true
+	}
+	setName := defaultFieldSet
+	if chain.FieldSet != "" {
+		setName = chain.FieldSet
+	}
+	for _, f := range set.Fields {
+		for _, l := range f.RequiredLabels {
+			if !known[strings.ToLower(l)] {
+				return NewValidationError("chain", chainID, "field_set",
+					fmt.Errorf("field_sets.%s field %q requires label %q, which is not in the chain's label map", setName, f.Name, l))
+			}
+		}
 	}
 	return nil
 }

@@ -224,22 +224,25 @@ type QueuedSessionItem struct {
 // SessionDetailResponse is the enriched session detail DTO.
 type SessionDetailResponse struct {
 	// Core fields (from AlertSession)
-	ID                      string         `json:"id"`
-	AlertData               string         `json:"alert_data"`
-	AlertType               *string        `json:"alert_type"`
-	Status                  string         `json:"status"`
-	ChainID                 string         `json:"chain_id"`
-	Author                  *string        `json:"author"`
-	CancelledBy             *string        `json:"cancelled_by"`
-	CancelReason            *string        `json:"cancel_reason"`
-	ErrorMessage            *string        `json:"error_message"`
-	FinalAnalysis           *string        `json:"final_analysis"`
-	ExecutiveSummary        *string        `json:"executive_summary"`
-	ExecutiveSummaryError   *string        `json:"executive_summary_error"`
-	Labels                  []string       `json:"labels"`
-	RunbookURL              *string        `json:"runbook_url"`
-	SlackMessageFingerprint *string        `json:"slack_message_fingerprint,omitempty"`
-	MCPSelection            map[string]any `json:"mcp_selection,omitempty"`
+	ID                    string   `json:"id"`
+	AlertData             string   `json:"alert_data"`
+	AlertType             *string  `json:"alert_type"`
+	Status                string   `json:"status"`
+	ChainID               string   `json:"chain_id"`
+	Author                *string  `json:"author"`
+	CancelledBy           *string  `json:"cancelled_by"`
+	CancelReason          *string  `json:"cancel_reason"`
+	ErrorMessage          *string  `json:"error_message"`
+	FinalAnalysis         *string  `json:"final_analysis"`
+	ExecutiveSummary      *string  `json:"executive_summary"`
+	ExecutiveSummaryError *string  `json:"executive_summary_error"`
+	Labels                []string `json:"labels"`
+	// Fields: null (no field set, extraction failed, still running), {} (no
+	// values or no field applied), or field name → values. Always emitted.
+	Fields                  map[string][]string `json:"fields"`
+	RunbookURL              *string             `json:"runbook_url"`
+	SlackMessageFingerprint *string             `json:"slack_message_fingerprint,omitempty"`
+	MCPSelection            map[string]any      `json:"mcp_selection,omitempty"`
 
 	// Timestamps
 	CreatedAt   time.Time  `json:"created_at"`
@@ -372,19 +375,22 @@ type SessionSummaryResponse struct {
 
 // SessionStatusResponse is returned by GET /api/v1/sessions/:id/status.
 type SessionStatusResponse struct {
-	ID                    string   `json:"id"`
-	Status                string   `json:"status"`
-	FinalAnalysis         *string  `json:"final_analysis"`
-	ExecutiveSummary      *string  `json:"executive_summary"`
-	ErrorMessage          *string  `json:"error_message"`
-	CancelledBy           *string  `json:"cancelled_by"`
-	CancelReason          *string  `json:"cancel_reason"`
-	Labels                []string `json:"labels"`
-	ReviewStatus          *string  `json:"review_status"`
-	Assignee              *string  `json:"assignee"`
-	QualityRating         *string  `json:"quality_rating"`
-	ActionTaken           *string  `json:"action_taken"`
-	InvestigationFeedback *string  `json:"investigation_feedback"`
+	ID               string   `json:"id"`
+	Status           string   `json:"status"`
+	FinalAnalysis    *string  `json:"final_analysis"`
+	ExecutiveSummary *string  `json:"executive_summary"`
+	ErrorMessage     *string  `json:"error_message"`
+	CancelledBy      *string  `json:"cancelled_by"`
+	CancelReason     *string  `json:"cancel_reason"`
+	Labels           []string `json:"labels"`
+	// Fields: null (no field set, extraction failed, still running), {} (no
+	// values or no field applied), or field name → values. Always emitted.
+	Fields                map[string][]string `json:"fields"`
+	ReviewStatus          *string             `json:"review_status"`
+	Assignee              *string             `json:"assignee"`
+	QualityRating         *string             `json:"quality_rating"`
+	ActionTaken           *string             `json:"action_taken"`
+	InvestigationFeedback *string             `json:"investigation_feedback"`
 }
 
 // ChainStatistics holds stage counts for the session summary.
