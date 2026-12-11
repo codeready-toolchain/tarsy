@@ -151,15 +151,20 @@ func generateFieldExtraction(
 			return nil, ctx.Err()
 		}
 		llmStart := time.Now()
+		// The provider's replay cache for this execution holds the summary
+		// turns. Clear it on the first extraction call so the reminder replays
+		// the extraction response, not the summary.
+		clearCache := fbState.consumeClearCache() || iteration == 1
 		var err error
 		streamed, err = callLLMWithoutTimeline(ctx, execCtx, &agent.GenerateInput{
 			SessionID:   execCtx.SessionID,
 			ExecutionID: execCtx.ExecutionID,
 			Messages:    messages,
-			Config:      execCtx.Config.LLMProvider,
-			Tools:       nil,
-			Backend:     execCtx.Config.LLMBackend,
-			ClearCache:  fbState.consumeClearCache(),
+			// Copy-only step: no native tools (search, URL context, code execution).
+			Config:     agent.CloneProviderWithoutNativeTools(execCtx.Config.LLMProvider),
+			Tools:      nil,
+			Backend:    execCtx.Config.LLMBackend,
+			ClearCache: clearCache,
 		})
 		metrics.ObserveLLMCall(execCtx.Config.LLMProviderName, execCtx.Config.LLMProvider.Model,
 			time.Since(llmStart), metricsTokens(streamed, err), err)

@@ -134,6 +134,11 @@ func parseFieldValues(spec config.FieldSpec, raw json.RawMessage) ([]string, err
 		if v == "" {
 			continue
 		}
+		// PostgreSQL jsonb rejects \u0000; letting it through would fail the
+		// terminal session write.
+		if strings.ContainsRune(v, 0) {
+			return nil, fmt.Errorf("field %q: value %q contains a NUL character", spec.Name, truncateForError(v))
+		}
 		if n := utf8.RuneCountInString(v); n > config.MaxFieldValueLength {
 			return nil, fmt.Errorf("field %q: value %q is %d characters, the limit is %d",
 				spec.Name, truncateForError(v), n, config.MaxFieldValueLength)

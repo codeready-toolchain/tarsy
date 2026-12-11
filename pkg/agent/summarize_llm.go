@@ -27,7 +27,7 @@ func ResolveSummarizationLLM(execCtx *ExecutionContext, server *config.Summariza
 	}
 
 	primary := ResolvedSummarizationLLM{
-		Provider:     cloneProviderWithoutNativeTools(execCtx.Config.LLMProvider),
+		Provider:     CloneProviderWithoutNativeTools(execCtx.Config.LLMProvider),
 		ProviderName: execCtx.Config.LLMProviderName,
 		Backend:      execCtx.Config.LLMBackend,
 	}
@@ -57,7 +57,7 @@ func ResolveSummarizationLLM(execCtx *ExecutionContext, server *config.Summariza
 // re-defaulted to langchain). NativeTools are stripped on the clone.
 func SummarizationLLMFromFallback(entry ResolvedFallbackEntry) ResolvedSummarizationLLM {
 	return ResolvedSummarizationLLM{
-		Provider:     cloneProviderWithoutNativeTools(entry.Config),
+		Provider:     CloneProviderWithoutNativeTools(entry.Config),
 		ProviderName: entry.ProviderName,
 		Backend:      entry.Backend,
 	}
@@ -72,15 +72,15 @@ func lookupSummarizationProvider(reg *config.LLMProviderRegistry, layer *config.
 		return ResolvedSummarizationLLM{}, fmt.Errorf("summarization LLM: lookup %q: %w", layer.LLMProvider, err)
 	}
 	return ResolvedSummarizationLLM{
-		Provider:     cloneProviderWithoutNativeTools(cfg),
+		Provider:     CloneProviderWithoutNativeTools(cfg),
 		ProviderName: layer.LLMProvider,
 		Backend:      cmp.Or(layer.LLMBackend, config.LLMBackendLangChain),
 	}, nil
 }
 
-// cloneProviderWithoutNativeTools shallow-copies p and clears NativeTools so
+// CloneProviderWithoutNativeTools shallow-copies p and clears NativeTools so
 // the registry map is never mutated.
-func cloneProviderWithoutNativeTools(p *config.LLMProviderConfig) *config.LLMProviderConfig {
+func CloneProviderWithoutNativeTools(p *config.LLMProviderConfig) *config.LLMProviderConfig {
 	if p == nil {
 		return nil
 	}

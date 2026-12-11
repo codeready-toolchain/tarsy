@@ -172,6 +172,11 @@ func TestParseFields(t *testing.T) {
 			wantErr: `field "services": value "` + strings.Repeat("a", 80) + `…" is 257 characters, the limit is 256`,
 		},
 		{
+			name:    "NUL character in an unpatterned value",
+			text:    `{"services": ["a\u0000b"]}`,
+			wantErr: `field "services": value "a\x00b" contains a NUL character`,
+		},
+		{
 			name:    "too many values",
 			text:    `{"services": ["a", "b", "c"]}`,
 			wantErr: `field "services" has 3 values, the limit is 2`,

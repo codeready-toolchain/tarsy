@@ -62,6 +62,8 @@ func TestExecSummaryController_FieldExtraction(t *testing.T) {
 	execCtx := newTestExecCtx(t, llm, &mockToolExecutor{})
 	execCtx.EventPublisher = &noopEventPublisher{}
 	execCtx.ChainID = "test-chain"
+	nativeTools := map[config.GoogleNativeTool]bool{config.GoogleNativeToolGoogleSearch: true}
+	execCtx.Config.LLMProvider = &config.LLMProviderConfig{Model: "test-model", NativeTools: nativeTools}
 	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap(), incidentFieldSet())
 
 	before := fieldParseFailures("test-chain")
@@ -92,6 +94,17 @@ func TestExecSummaryController_FieldExtraction(t *testing.T) {
 	assert.Contains(t, msgs[1].Content, "Session labels: action")
 	assert.Contains(t, msgs[1].Content, "- services: Causing services.")
 	assert.Nil(t, llm.capturedInputs[1].Tools)
+
+	// Native tools stay on for the summary but are off for the copy-only
+	// extraction, without touching the stage's provider config.
+	assert.Equal(t, nativeTools, llm.capturedInputs[0].Config.NativeTools)
+	assert.Nil(t, llm.capturedInputs[1].Config.NativeTools)
+	assert.Equal(t, "test-model", llm.capturedInputs[1].Config.Model)
+	assert.Equal(t, nativeTools, execCtx.Config.LLMProvider.NativeTools)
+
+	// The first extraction call drops the provider's replay cache of the summary turns.
+	assert.False(t, llm.capturedInputs[0].ClearCache)
+	assert.True(t, llm.capturedInputs[1].ClearCache)
 
 	// Audited as its own LLM interaction whose conversation is only the extraction.
 	ids := fieldExtractionInteractions(t, execCtx)
@@ -186,6 +199,8 @@ func TestExecSummaryController_FieldExtractionReminderSuccess(t *testing.T) {
 	require.Len(t, llm.capturedInputs, 3)
 	msgs := llm.capturedInputs[2].Messages
 	require.Len(t, msgs, 4, "reminder continues the extraction conversation")
+	assert.True(t, llm.capturedInputs[1].ClearCache, "first extraction call clears the summary turns")
+	assert.False(t, llm.capturedInputs[2].ClearCache, "reminder keeps the cached extraction response")
 	assert.Equal(t, agent.RoleAssistant, msgs[2].Role)
 	assert.Equal(t, `Here you go: {"hosts": ["web-1"]}`, msgs[2].Content)
 	assert.Equal(t, execCtx.PromptBuilder.BuildFieldExtractionReminderPrompt(

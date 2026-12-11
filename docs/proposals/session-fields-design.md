@@ -46,7 +46,7 @@ Alert → chain (investigation / synthesis / action / compose)
       1. ExecSummaryAgent: summary + LABELS trailer      (unchanged, ADR-0031)
       2. Field extraction (only when a field set is active and at least
          one of its fields applies to the parsed labels):
-           one Generate, fresh conversation, no tools
+           one Generate, fresh conversation, no tools (MCP or native)
            input: final_analysis + alert data + parsed labels
            output: one JSON object
            parse + validate; on failure one reminder on the same conversation
@@ -170,7 +170,7 @@ Chat does not run extraction. Scoring prompts are unchanged.
 2. Parse it as one JSON object. Anything else (array, prose before or after, two objects) → failure.
 3. Keys: match the applicable field names case-insensitively and store the canonical name. An unknown key, or a field that doesn't apply to this session → failure.
 4. Values: an array of strings. A bare string is accepted as a one-element array. `null` or `[]` means no values. Numbers, objects and nested arrays → failure.
-5. Each string: trim, drop empty strings, at most 256 characters, full match against `pattern` when set. A violation → failure.
+5. Each string: trim, drop empty strings, no NUL characters (PostgreSQL `jsonb` rejects them), at most 256 characters, full match against `pattern` when set. A violation → failure.
 6. Dedupe within a field, keeping first-seen order. More than `max_values` remaining → failure.
 7. Drop fields with no values. The result is `map[string][]string` (possibly empty).
 
