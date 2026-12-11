@@ -21,6 +21,7 @@ type SystemConfigResponse struct {
 	System        SystemView                            `json:"system"`
 	FallbackLists map[string][]CatalogFallbackEntryView `json:"fallback_lists"`
 	LabelMaps     map[string]LabelMapView               `json:"label_maps"`
+	FieldSets     map[string]FieldSetView               `json:"field_sets"`
 	Agents        map[string]AgentView                  `json:"agents"`
 	Chains        map[string]ChainView                  `json:"chains"`
 	MCPServers    map[string]MCPServerView              `json:"mcp_servers"`
@@ -91,6 +92,7 @@ type ChainView struct {
 	LLMBackend        string                  `json:"llm_backend,omitempty"`
 	FallbackList      string                  `json:"fallback_list,omitempty"`
 	LabelMap          string                  `json:"label_map,omitempty"`
+	FieldSet          string                  `json:"field_set,omitempty"`
 	FallbackProviders []FallbackProviderView  `json:"fallback_providers,omitempty"`
 	MaxIterations     *int                    `json:"max_iterations,omitempty"`
 	MCPServers        []string                `json:"mcp_servers,omitempty"`
@@ -155,6 +157,22 @@ type LabelMapView struct {
 type LabelSpecView struct {
 	Label       string `json:"label"`
 	Description string `json:"description"`
+}
+
+// FieldSetView is one field_sets catalog entry (matches catalog YAML).
+type FieldSetView struct {
+	Instructions string          `json:"instructions,omitempty"`
+	Fields       []FieldSpecView `json:"fields"`
+}
+
+// FieldSpecView is one field in a FieldSetView. MaxValues is the effective
+// limit (the default when YAML omits it).
+type FieldSpecView struct {
+	Name           string   `json:"name"`
+	Description    string   `json:"description"`
+	Pattern        string   `json:"pattern,omitempty"`
+	MaxValues      int      `json:"max_values"`
+	RequiredLabels []string `json:"required_labels,omitempty"`
 }
 
 // FallbackProviderView is a deprecated fallback_providers entry (matches inline YAML).
@@ -266,6 +284,7 @@ type DefaultsView struct {
 	LLMBackend        string                           `json:"llm_backend,omitempty"`
 	FallbackList      string                           `json:"fallback_list,omitempty"`
 	LabelMap          string                           `json:"label_map,omitempty"`
+	FieldSet          string                           `json:"field_set,omitempty"`
 	FallbackProviders []FallbackProviderView           `json:"fallback_providers,omitempty"`
 	Scoring           *ScoringView                     `json:"scoring,omitempty"`
 	Summarization     *SummarizationView               `json:"summarization,omitempty"`
@@ -399,6 +418,7 @@ func buildSystemConfigResponse(cfg *config.Config, costBook *cost.Book) SystemCo
 	resp := SystemConfigResponse{
 		FallbackLists: map[string][]CatalogFallbackEntryView{},
 		LabelMaps:     map[string]LabelMapView{},
+		FieldSets:     map[string]FieldSetView{},
 		Agents:        map[string]AgentView{},
 		Chains:        map[string]ChainView{},
 		MCPServers:    map[string]MCPServerView{},
@@ -414,6 +434,7 @@ func buildSystemConfigResponse(cfg *config.Config, costBook *cost.Book) SystemCo
 
 	resp.FallbackLists = buildFallbackLists(cfg.FallbackLists)
 	resp.LabelMaps = buildLabelMaps(cfg.LabelMaps)
+	resp.FieldSets = buildFieldSets(cfg.FieldSets)
 	resp.Defaults = buildDefaultsView(cfg.Defaults)
 	resp.Queue = buildQueueView(cfg.Queue)
 	resp.System = buildSystemView(cfg, costBook)
@@ -477,6 +498,7 @@ func buildDefaultsView(d *config.Defaults) *DefaultsView {
 		LLMBackend:        string(d.LLMBackend),
 		FallbackList:      d.FallbackList,
 		LabelMap:          d.LabelMap,
+		FieldSet:          d.FieldSet,
 		FallbackProviders: buildFallbackProviders(d.FallbackProviders),
 		Scoring:           buildScoringView(d.Scoring),
 		Summarization:     buildSummarizationView(d.Summarization),
@@ -730,6 +752,7 @@ func buildChainView(c *config.ChainConfig) ChainView {
 		LLMBackend:        string(c.LLMBackend),
 		FallbackList:      c.FallbackList,
 		LabelMap:          c.LabelMap,
+		FieldSet:          c.FieldSet,
 		FallbackProviders: buildFallbackProviders(c.FallbackProviders),
 		MaxIterations:     c.MaxIterations,
 		MCPServers:        c.MCPServers,
@@ -933,6 +956,25 @@ func buildLabelMapView(m config.LabelMap) LabelMapView {
 		Instructions: m.Instructions,
 		Labels:       labels,
 	}
+}
+
+func buildFieldSets(catalog map[string]config.FieldSet) map[string]FieldSetView {
+	out := make(map[string]FieldSetView, len(catalog))
+	for _, name := range sortedKeys(catalog) {
+		s := catalog[name]
+		fields := make([]FieldSpecView, 0, len(s.Fields))
+		for _, f := range s.Fields {
+			fields = append(fields, FieldSpecView{
+				Name:           f.Name,
+				Description:    f.Description,
+				Pattern:        f.Pattern,
+				MaxValues:      f.EffectiveMaxValues(),
+				RequiredLabels: slices.Clone(f.RequiredLabels),
+			})
+		}
+		out[name] = FieldSetView{Instructions: s.Instructions, Fields: fields}
+	}
+	return out
 }
 
 func buildNamedAgentPairingViews(agents map[string]config.NamedAgentPairing) map[string]NamedAgentPairingView {

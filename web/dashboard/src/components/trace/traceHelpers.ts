@@ -69,6 +69,8 @@ export function getInteractionTypeLabel(type: string): string {
       return 'Synthesis';
     case LLM_INTERACTION_TYPE.COMPOSITION:
       return 'Composition';
+    case LLM_INTERACTION_TYPE.FIELD_EXTRACTION:
+      return 'Field Extraction';
     case MCP_INTERACTION_TYPE.TOOL_CALL:
       return 'Tool Call';
     case MCP_INTERACTION_TYPE.TOOL_LIST:
@@ -90,6 +92,7 @@ export function getInteractionTypeColor(
     case LLM_INTERACTION_TYPE.FINAL_ANALYSIS:
       return 'success';
     case LLM_INTERACTION_TYPE.EXECUTIVE_SUMMARY:
+    case LLM_INTERACTION_TYPE.FIELD_EXTRACTION:
       return 'info';
     case LLM_INTERACTION_TYPE.CHAT_RESPONSE:
       return 'primary';

@@ -44,6 +44,8 @@ type AlertSession struct {
 	ExecutiveSummaryError *string `json:"executive_summary_error,omitempty"`
 	// Canonical session labels from exec-summary LABELS trailer; GIN idx_alert_sessions_labels_gin in CreateGINIndexes
 	Labels []string `json:"labels,omitempty"`
+	// Session fields extracted from the final analysis by the exec-summary stage (field_sets); NULL when no field set or extraction failed
+	Fields map[string][]string `json:"fields,omitempty"`
 	// Why configured post-investigation entries did not run. Gate misses are not stages.
 	PostInvestigationSkips []schema.PostInvestigationSkip `json:"post_investigation_skips,omitempty"`
 	// SessionMetadata holds the value of the "session_metadata" field.
@@ -238,7 +240,7 @@ func (*AlertSession) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case alertsession.FieldLabels, alertsession.FieldPostInvestigationSkips, alertsession.FieldSessionMetadata, alertsession.FieldMcpSelection:
+		case alertsession.FieldLabels, alertsession.FieldFields, alertsession.FieldPostInvestigationSkips, alertsession.FieldSessionMetadata, alertsession.FieldMcpSelection:
 			values[i] = new([]byte)
 		case alertsession.FieldCurrentStageIndex:
 			values[i] = new(sql.NullInt64)
@@ -345,6 +347,14 @@ func (_m *AlertSession) assignValues(columns []string, values []any) error {
 			} else if value != nil && len(*value) > 0 {
 				if err := json.Unmarshal(*value, &_m.Labels); err != nil {
 					return fmt.Errorf("unmarshal field labels: %w", err)
+				}
+			}
+		case alertsession.FieldFields:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field fields", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Fields); err != nil {
+					return fmt.Errorf("unmarshal field fields: %w", err)
 				}
 			}
 		case alertsession.FieldPostInvestigationSkips:
@@ -639,6 +649,9 @@ func (_m *AlertSession) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("labels=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Labels))
+	builder.WriteString(", ")
+	builder.WriteString("fields=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Fields))
 	builder.WriteString(", ")
 	builder.WriteString("post_investigation_skips=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PostInvestigationSkips))

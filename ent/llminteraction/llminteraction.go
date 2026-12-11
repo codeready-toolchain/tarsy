@@ -172,6 +172,7 @@ const (
 	InteractionTypeScoring          InteractionType = "scoring"
 	InteractionTypeMemoryExtraction InteractionType = "memory_extraction"
 	InteractionTypeComposition      InteractionType = "composition"
+	InteractionTypeFieldExtraction  InteractionType = "field_extraction"
 )
 
 func (it InteractionType) String() string {
@@ -181,7 +182,7 @@ func (it InteractionType) String() string {
 // InteractionTypeValidator is a validator for the "interaction_type" field enum values. It is called by the builders before save.
 func InteractionTypeValidator(it InteractionType) error {
 	switch it {
-	case InteractionTypeIteration, InteractionTypeFinalAnalysis, InteractionTypeExecutiveSummary, InteractionTypeChatResponse, InteractionTypeSummarization, InteractionTypeSynthesis, InteractionTypeForcedConclusion, InteractionTypeScoring, InteractionTypeMemoryExtraction, InteractionTypeComposition:
+	case InteractionTypeIteration, InteractionTypeFinalAnalysis, InteractionTypeExecutiveSummary, InteractionTypeChatResponse, InteractionTypeSummarization, InteractionTypeSynthesis, InteractionTypeForcedConclusion, InteractionTypeScoring, InteractionTypeMemoryExtraction, InteractionTypeComposition, InteractionTypeFieldExtraction:
 		return nil
 	default:
 		return fmt.Errorf("llminteraction: invalid enum value for interaction_type field: %q", it)

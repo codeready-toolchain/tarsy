@@ -28,6 +28,7 @@ import { AlertDataContent } from './OriginalAlertCard';
 import { StatusBadge } from '../common/StatusBadge';
 import { CancelReasonField } from '../common/CancelReasonField';
 import { SessionLabelChips } from '../common/SessionLabelChips';
+import { SessionFields } from '../common/SessionFields';
 import ProgressIndicator from '../common/ProgressIndicator';
 import { formatTimestamp, formatTokensCompact, formatCancelAttribution } from '../../utils/format';
 import EstimatedCostDisplay from '../shared/EstimatedCostDisplay';
@@ -334,6 +335,9 @@ export default function SessionHeader({
             )}
           </Box>
         </Box>
+
+        {/* Session fields (under the label chips); nothing for null / {} */}
+        <SessionFields fields={session.fields} />
 
         {/* Row 2: Metadata line */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>

@@ -50,6 +50,10 @@ type ChainConfig struct {
 	// defaults.label_map. Explicit builtin wins over a custom defaults selector.
 	LabelMap string `yaml:"label_map,omitempty"`
 
+	// Named field_sets catalog entry for this chain. Empty / omitted inherits
+	// defaults.field_set. The reserved value none turns extraction off.
+	FieldSet string `yaml:"field_set,omitempty"`
+
 	// Chain-level fallback providers override.
 	// Deprecated: use fallback_lists + fallback_list. Still honored when
 	// fallback_list is unset. Mixing both on this node is a load-time error.

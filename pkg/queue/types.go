@@ -58,6 +58,9 @@ type ExecutionResult struct {
 	// Labels is the three-state persist for alert_sessions.labels.
 	// Nil = leave NULL; non-nil including &[]string{} = SetLabels.
 	Labels *[]string
+	// Fields is the three-state persist for alert_sessions.fields.
+	// Nil = leave NULL; non-nil including an empty map = SetFields.
+	Fields map[string][]string
 	Error  error // Error details (if failed/timed_out)
 }
 

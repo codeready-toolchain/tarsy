@@ -22,6 +22,7 @@ type TarsyYAMLConfig struct {
 	AgentChains   map[string]ChainConfig             `yaml:"agent_chains"`
 	FallbackLists map[string][]FallbackProviderEntry `yaml:"-"`
 	LabelMaps     map[string]LabelMap                `yaml:"label_maps"`
+	FieldSets     map[string]FieldSet                `yaml:"field_sets"`
 	Defaults      *Defaults                          `yaml:"defaults"`
 	Queue         *QueueConfig                       `yaml:"queue"`
 }
@@ -261,6 +262,7 @@ func load(_ context.Context, configDir string) (*Config, error) {
 		configDir:           configDir,
 		FallbackLists:       maps.Clone(tarsyConfig.FallbackLists),
 		LabelMaps:           labelMaps,
+		FieldSets:           maps.Clone(tarsyConfig.FieldSets),
 		Defaults:            defaults,
 		Queue:               queueConfig,
 		GitHub:              githubCfg,

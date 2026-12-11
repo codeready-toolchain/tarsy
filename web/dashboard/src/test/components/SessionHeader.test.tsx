@@ -37,6 +37,7 @@ function makeSession(overrides: Partial<SessionDetailResponse> = {}): SessionDet
     executive_summary: null,
     executive_summary_error: null,
     labels: null,
+    fields: null,
     runbook_url: null,
     created_at: '2025-01-15T10:00:00Z',
     started_at: '2025-01-15T10:00:00Z',
@@ -107,6 +108,24 @@ describe('SessionHeader token summary', () => {
     expect(screen.queryByText('cache read')).not.toBeInTheDocument();
     expect(screen.queryByText('cache create')).not.toBeInTheDocument();
     expect(screen.queryByText('thinking')).not.toBeInTheDocument();
+  });
+});
+
+describe('SessionHeader session fields', () => {
+  it('shows stored fields with the labels', () => {
+    renderHeader(makeSession({
+      status: SESSION_STATUS.COMPLETED,
+      labels: ['action'],
+      fields: { hosts: ['node-17.example.internal'] },
+    }));
+
+    expect(screen.getByText('action')).toBeInTheDocument();
+    expect(screen.getByTestId('session-field-hosts')).toHaveTextContent('node-17.example.internal');
+  });
+
+  it('shows no fields row when fields are null', () => {
+    renderHeader(makeSession({ status: SESSION_STATUS.COMPLETED, fields: null }));
+    expect(screen.queryByTestId('session-fields')).not.toBeInTheDocument();
   });
 });
 

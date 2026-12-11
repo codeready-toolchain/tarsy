@@ -870,6 +870,16 @@ func LabelsNotNil() predicate.AlertSession {
 	return predicate.AlertSession(sql.FieldNotNull(FieldLabels))
 }
 
+// FieldsIsNil applies the IsNil predicate on the "fields" field.
+func FieldsIsNil() predicate.AlertSession {
+	return predicate.AlertSession(sql.FieldIsNull(FieldFields))
+}
+
+// FieldsNotNil applies the NotNil predicate on the "fields" field.
+func FieldsNotNil() predicate.AlertSession {
+	return predicate.AlertSession(sql.FieldNotNull(FieldFields))
+}
+
 // PostInvestigationSkipsIsNil applies the IsNil predicate on the "post_investigation_skips" field.
 func PostInvestigationSkipsIsNil() predicate.AlertSession {
 	return predicate.AlertSession(sql.FieldIsNull(FieldPostInvestigationSkips))

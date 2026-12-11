@@ -160,6 +160,8 @@ func TestSystemConfigHandler(t *testing.T) {
 		assert.Empty(t, resp.FallbackLists)
 		assert.NotNil(t, resp.LabelMaps)
 		assert.Empty(t, resp.LabelMaps)
+		assert.NotNil(t, resp.FieldSets)
+		assert.Empty(t, resp.FieldSets)
 		assert.NotNil(t, resp.Agents)
 		assert.Empty(t, resp.Agents)
 		assert.NotNil(t, resp.Chains)
@@ -929,6 +931,7 @@ func TestBuildSystemConfigResponse_NamedFallbackLists(t *testing.T) {
 		defaultsBody := string(rawDefaults)
 		assert.NotContains(t, defaultsBody, `"fallback_list"`)
 		assert.NotContains(t, defaultsBody, `"label_map"`)
+		assert.NotContains(t, defaultsBody, `"field_set"`)
 		assert.NotContains(t, defaultsBody, `"llm_backend"`)
 		assert.NotContains(t, defaultsBody, `"compose_provider"`)
 		assert.NotContains(t, defaultsBody, `"executive_summary"`)
@@ -943,6 +946,7 @@ func TestBuildSystemConfigResponse_NamedFallbackLists(t *testing.T) {
 		chainBody := string(chainRaw)
 		assert.NotContains(t, chainBody, `"fallback_list"`)
 		assert.NotContains(t, chainBody, `"label_map"`)
+		assert.NotContains(t, chainBody, `"field_set"`)
 		assert.NotContains(t, chainBody, `"compose"`)
 		assert.NotContains(t, chainBody, `"executive_summary"`)
 	})
@@ -1033,6 +1037,46 @@ func TestBuildSystemConfigResponse_LabelMaps(t *testing.T) {
 			})
 		}
 	})
+}
+
+func TestBuildSystemConfigResponse_FieldSets(t *testing.T) {
+	five := 5
+	resp := buildSystemConfigResponse(&config.Config{
+		FieldSets: map[string]config.FieldSet{
+			"incident": {
+				Instructions: "Values must come from tool output.",
+				Fields: []config.FieldSpec{
+					{Name: "hosts", Description: "Hosts.", Pattern: `[a-z0-9.-]+`, MaxValues: &five},
+					{Name: "services", Description: "Services.", RequiredLabels: []string{"action"}},
+				},
+			},
+		},
+		Defaults: &config.Defaults{FieldSet: "incident"},
+		ChainRegistry: config.NewChainRegistry(map[string]*config.ChainConfig{
+			"quiet": {
+				AlertTypes: []string{"TestAlert"},
+				FieldSet:   config.FieldSetNone,
+				Stages: []config.StageConfig{
+					{Name: "investigate", Agents: []config.StageAgentConfig{{Name: "Worker"}}},
+				},
+			},
+		}),
+	}, nil)
+
+	assert.Equal(t, "incident", resp.Defaults.FieldSet)
+	require.Contains(t, resp.Chains, "quiet")
+	assert.Equal(t, config.FieldSetNone, resp.Chains["quiet"].FieldSet)
+
+	require.Contains(t, resp.FieldSets, "incident")
+	raw, err := json.Marshal(resp.FieldSets["incident"])
+	require.NoError(t, err)
+	assert.JSONEq(t, `{
+		"instructions": "Values must come from tool output.",
+		"fields": [
+			{"name": "hosts", "description": "Hosts.", "pattern": "[a-z0-9.-]+", "max_values": 5},
+			{"name": "services", "description": "Services.", "max_values": 10, "required_labels": ["action"]}
+		]
+	}`, string(raw))
 }
 
 func TestSanitizeURL(t *testing.T) {

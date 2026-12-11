@@ -256,6 +256,18 @@ func (_u *AlertSessionUpdate) ClearLabels() *AlertSessionUpdate {
 	return _u
 }
 
+// SetFields sets the "fields" field.
+func (_u *AlertSessionUpdate) SetFields(v map[string][]string) *AlertSessionUpdate {
+	_u.mutation.SetFields(v)
+	return _u
+}
+
+// ClearFields clears the value of the "fields" field.
+func (_u *AlertSessionUpdate) ClearFields() *AlertSessionUpdate {
+	_u.mutation.ClearFields()
+	return _u
+}
+
 // SetPostInvestigationSkips sets the "post_investigation_skips" field.
 func (_u *AlertSessionUpdate) SetPostInvestigationSkips(v []schema.PostInvestigationSkip) *AlertSessionUpdate {
 	_u.mutation.SetPostInvestigationSkips(v)
@@ -1215,6 +1227,12 @@ func (_u *AlertSessionUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if _u.mutation.LabelsCleared() {
 		_spec.ClearField(alertsession.FieldLabels, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.GetFields(); ok {
+		_spec.SetField(alertsession.FieldFields, field.TypeJSON, value)
+	}
+	if _u.mutation.FieldsCleared() {
+		_spec.ClearField(alertsession.FieldFields, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.PostInvestigationSkips(); ok {
 		_spec.SetField(alertsession.FieldPostInvestigationSkips, field.TypeJSON, value)
 	}
@@ -2103,6 +2121,18 @@ func (_u *AlertSessionUpdateOne) AppendLabels(v []string) *AlertSessionUpdateOne
 // ClearLabels clears the value of the "labels" field.
 func (_u *AlertSessionUpdateOne) ClearLabels() *AlertSessionUpdateOne {
 	_u.mutation.ClearLabels()
+	return _u
+}
+
+// SetFields sets the "fields" field.
+func (_u *AlertSessionUpdateOne) SetFields(v map[string][]string) *AlertSessionUpdateOne {
+	_u.mutation.SetFields(v)
+	return _u
+}
+
+// ClearFields clears the value of the "fields" field.
+func (_u *AlertSessionUpdateOne) ClearFields() *AlertSessionUpdateOne {
+	_u.mutation.ClearFields()
 	return _u
 }
 
@@ -3094,6 +3124,12 @@ func (_u *AlertSessionUpdateOne) sqlSave(ctx context.Context) (_node *AlertSessi
 	}
 	if _u.mutation.LabelsCleared() {
 		_spec.ClearField(alertsession.FieldLabels, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.GetFields(); ok {
+		_spec.SetField(alertsession.FieldFields, field.TypeJSON, value)
+	}
+	if _u.mutation.FieldsCleared() {
+		_spec.ClearField(alertsession.FieldFields, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.PostInvestigationSkips(); ok {
 		_spec.SetField(alertsession.FieldPostInvestigationSkips, field.TypeJSON, value)

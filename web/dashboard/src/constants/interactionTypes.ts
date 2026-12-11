@@ -16,6 +16,7 @@ export const LLM_INTERACTION_TYPE = {
   SCORING: 'scoring',
   MEMORY_EXTRACTION: 'memory_extraction',
   COMPOSITION: 'composition',
+  FIELD_EXTRACTION: 'field_extraction',
 } as const;
 
 export type LLMInteractionType =

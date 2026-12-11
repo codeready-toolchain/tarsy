@@ -358,7 +358,7 @@ func TestExecSummaryController_HappyPath(t *testing.T) {
 
 	execCtx := newTestExecCtx(t, llm, &mockToolExecutor{})
 	execCtx.Config.Type = config.AgentTypeExecSummary
-	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap())
+	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap(), nil)
 
 	before := testutil.ToFloat64(metrics.SessionLabelsParseFailuresTotal)
 	finalAnalysis := "Root cause: memory leak in web-1. Pods OOMKilled repeatedly."
@@ -382,7 +382,7 @@ func TestExecSummaryController_ValidLabelsTrailer(t *testing.T) {
 		},
 	}
 	execCtx := newTestExecCtx(t, llm, &mockToolExecutor{})
-	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap())
+	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap(), nil)
 
 	before := testutil.ToFloat64(metrics.SessionLabelsParseFailuresTotal)
 	result, err := ctrl.Run(t.Context(), execCtx, "analysis")
@@ -415,7 +415,7 @@ func TestExecSummaryController_LabelsReminderSuccess(t *testing.T) {
 		},
 	}
 	execCtx := newTestExecCtx(t, llm, &mockToolExecutor{})
-	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap())
+	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap(), nil)
 
 	before := testutil.ToFloat64(metrics.SessionLabelsParseFailuresTotal)
 	result, err := ctrl.Run(t.Context(), execCtx, "analysis")
@@ -438,7 +438,7 @@ func TestExecSummaryController_LabelsReminderStillInvalid(t *testing.T) {
 		},
 	}
 	execCtx := newTestExecCtx(t, llm, &mockToolExecutor{})
-	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap())
+	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap(), nil)
 
 	before := testutil.ToFloat64(metrics.SessionLabelsParseFailuresTotal)
 	result, err := ctrl.Run(t.Context(), execCtx, "analysis")
@@ -458,7 +458,7 @@ func TestExecSummaryController_LabelsReminderLLMError(t *testing.T) {
 		},
 	}
 	execCtx := newTestExecCtx(t, llm, &mockToolExecutor{})
-	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap())
+	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap(), nil)
 
 	before := testutil.ToFloat64(metrics.SessionLabelsParseFailuresTotal)
 	result, err := ctrl.Run(t.Context(), execCtx, "analysis")
@@ -478,7 +478,7 @@ func TestExecSummaryController_LabelsReminderEmptyText(t *testing.T) {
 		},
 	}
 	execCtx := newTestExecCtx(t, llm, &mockToolExecutor{})
-	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap())
+	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap(), nil)
 
 	before := testutil.ToFloat64(metrics.SessionLabelsParseFailuresTotal)
 	result, err := ctrl.Run(t.Context(), execCtx, "analysis")
@@ -501,7 +501,7 @@ func TestExecSummaryController_NoThinkingFallback(t *testing.T) {
 
 	llm := &mockLLMClient{responses: responses}
 	execCtx := newTestExecCtx(t, llm, &mockToolExecutor{})
-	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap())
+	ctrl := NewExecSummaryController(execCtx.PromptBuilder, config.BuiltinLabelMap(), nil)
 
 	result, err := ctrl.Run(context.Background(), execCtx, "some final analysis")
 	require.NoError(t, err)

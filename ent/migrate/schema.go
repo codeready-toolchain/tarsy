@@ -85,6 +85,7 @@ var (
 		{Name: "executive_summary", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "executive_summary_error", Type: field.TypeString, Nullable: true},
 		{Name: "labels", Type: field.TypeJSON, Nullable: true},
+		{Name: "fields", Type: field.TypeJSON, Nullable: true},
 		{Name: "post_investigation_skips", Type: field.TypeJSON, Nullable: true},
 		{Name: "session_metadata", Type: field.TypeJSON, Nullable: true},
 		{Name: "author", Type: field.TypeString, Nullable: true},
@@ -131,7 +132,7 @@ var (
 			{
 				Name:    "alertsession_chain_id",
 				Unique:  false,
-				Columns: []*schema.Column{AlertSessionsColumns[20]},
+				Columns: []*schema.Column{AlertSessionsColumns[21]},
 			},
 			{
 				Name:    "alertsession_status_created_at",
@@ -146,12 +147,12 @@ var (
 			{
 				Name:    "alertsession_status_last_interaction_at",
 				Unique:  false,
-				Columns: []*schema.Column{AlertSessionsColumns[4], AlertSessionsColumns[24]},
+				Columns: []*schema.Column{AlertSessionsColumns[4], AlertSessionsColumns[25]},
 			},
 			{
 				Name:    "alertsession_deleted_at",
 				Unique:  false,
-				Columns: []*schema.Column{AlertSessionsColumns[26]},
+				Columns: []*schema.Column{AlertSessionsColumns[27]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "deleted_at IS NOT NULL",
 				},
@@ -159,17 +160,17 @@ var (
 			{
 				Name:    "alertsession_review_status",
 				Unique:  false,
-				Columns: []*schema.Column{AlertSessionsColumns[27]},
+				Columns: []*schema.Column{AlertSessionsColumns[28]},
 			},
 			{
 				Name:    "alertsession_review_status_assignee",
 				Unique:  false,
-				Columns: []*schema.Column{AlertSessionsColumns[27], AlertSessionsColumns[28]},
+				Columns: []*schema.Column{AlertSessionsColumns[28], AlertSessionsColumns[29]},
 			},
 			{
 				Name:    "alertsession_assignee",
 				Unique:  false,
-				Columns: []*schema.Column{AlertSessionsColumns[28]},
+				Columns: []*schema.Column{AlertSessionsColumns[29]},
 			},
 		},
 	}
@@ -349,7 +350,7 @@ var (
 	LlmInteractionsColumns = []*schema.Column{
 		{Name: "interaction_id", Type: field.TypeString, Unique: true},
 		{Name: "created_at", Type: field.TypeTime},
-		{Name: "interaction_type", Type: field.TypeEnum, Enums: []string{"iteration", "final_analysis", "executive_summary", "chat_response", "summarization", "synthesis", "forced_conclusion", "scoring", "memory_extraction", "composition"}},
+		{Name: "interaction_type", Type: field.TypeEnum, Enums: []string{"iteration", "final_analysis", "executive_summary", "chat_response", "summarization", "synthesis", "forced_conclusion", "scoring", "memory_extraction", "composition", "field_extraction"}},
 		{Name: "model_name", Type: field.TypeString},
 		{Name: "reasoning_effort", Type: field.TypeString, Nullable: true},
 		{Name: "llm_request", Type: field.TypeJSON},

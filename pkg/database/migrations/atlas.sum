@@ -1,4 +1,4 @@
-h1:Sr1972adZx1Llh3Ks1Tu5QBpi0AV2klzFCXKtHWk1bg=
+h1:sLPQF6QEqB3kShkC2EnP8gC/t3cVQp/EYbGyuKNpCRY=
 20260209015211_initial_schema.up.sql h1:BNZPcBZlJWvzJPXR63PmUeO5O6j4T/Hh+LpKyHT2Sxw=
 20260211041222_optional_stage_execution_on_timeline.up.sql h1:+h7vYATBxceFqqGwjYSCfcnQDJ+QicHkSWG/rSprdtU=
 20260214053406_add_llm_provider_to_agent_executions.up.sql h1:jLGeQixypPjJnbC0StmO5X7sovplIl9FxHjAi8NKlA4=
@@ -26,3 +26,4 @@ h1:Sr1972adZx1Llh3Ks1Tu5QBpi0AV2klzFCXKtHWk1bg=
 20260923231007_add_session_cancel_metadata.up.sql h1:ziNu9BxCUSIE25BMgi7Fop74iZfxDQPMkOQ4c3c0CXs=
 20260929003930_add_reasoning_effort.up.sql h1:RaqK04NJZLNW78huLg0PySq2dMX41eEVKMCS9VWzUaA=
 20261111131000_add_post_investigation_skips.up.sql h1:tMQhCJFhKcGLJ5bzgQPBzleJSyPXvwcH9rLT+K05Nq8=
+20261210120000_add_session_fields.up.sql h1:AaouikMuQzOKoGE7sczcetFMHwyPgWr+5tw8T4pyBAU=

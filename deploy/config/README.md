@@ -60,6 +60,7 @@ Main configuration file containing:
 - **`system:`** - Infrastructure settings (GitHub, runbooks, Slack, retention, **cost estimation**, **prompt caching**)
 - **`fallback_lists:`** - Named reusable LLM fallback catalogs (selected via `fallback_list`)
 - **`label_maps:`** - Named session-label catalogs (selected via last-non-empty `defaults.label_map` / `chain.label_map`; all empty → `builtin`)
+- **`field_sets:`** - Named session-field catalogs (selected via last-non-empty `defaults.field_set` / `chain.field_set`; all empty or `none` → no extraction)
 - **`defaults:`** - System-wide default values
 - **`mcp_servers:`** - MCP server configurations
 - **`agents:`** - Custom agent definitions (or overrides), including optional `skills` and `required_skills`
@@ -108,6 +109,30 @@ agent_chains:
     label_map: oncall          # optional; last non-empty wins
   argocd-investigation:
     label_map: builtin         # opt back to builtin when defaults is custom
+```
+
+Session fields (`field_sets` + `field_set`) are named lists of short strings (for example `hosts`, `services`) that TARSy copies from the final analysis and returns as `fields` on `GET /api/v1/sessions/:id/status`, next to `labels`. When a set is active, the exec-summary stage makes one extra LLM call (fresh conversation, no tools) with the final analysis, the original alert, and the parsed labels. The answer is one JSON object validated in Go (known field names, optional RE2 `pattern` as a full match, at most `max_values` values, 256 characters per value). An invalid answer gets one reminder; if it is still invalid, `fields` is `null` and `tarsy_session_fields_parse_failures_total{chain}` increments. The session status and labels are never affected. A field with `required_labels` is offered only when the session has one of those labels; when no field applies there is no extra call and `fields` is `{}`. There is no builtin set and `none` is a reserved selector. See [Session Fields design](../../docs/proposals/session-fields-design.md).
+
+```yaml
+field_sets:
+  incident:
+    instructions: |            # optional
+      Values must come from tool output cited in the analysis.
+    fields:
+      - name: hosts
+        description: Hostnames of the machines the analysis identifies as affected.
+        pattern: '^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$'   # optional, RE2, full match
+        max_values: 5                                   # optional, default 10, max 100
+      - name: services
+        description: Names of the services the analysis identifies as the cause.
+        required_labels: [action]                       # optional
+
+defaults:
+  field_set: incident          # optional
+
+agent_chains:
+  noisy-chain:
+    field_set: none            # no extraction for this chain
 ```
 
 ```yaml

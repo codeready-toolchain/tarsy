@@ -54,6 +54,15 @@ type ExecutionContext struct {
 	// Zero value for other agent types.
 	LabelMap config.LabelMap
 
+	// FieldSet is the resolved session field set for exec summary. Nil when
+	// the chain has no active field set (no extraction call). Nil for other
+	// agent types.
+	FieldSet *config.FieldSet
+
+	// ChainID is the session's chain. Set by the session executor; used for
+	// per-chain metrics.
+	ChainID string
+
 	// Chat context (nil for non-chat sessions)
 	ChatContext *ChatContext
 
@@ -216,6 +225,9 @@ type PromptBuilder interface {
 	BuildExecutiveSummarySystemPrompt() string
 	BuildExecutiveSummaryUserPrompt(finalAnalysis string, labelMap config.LabelMap) string
 	BuildExecutiveSummaryLabelsReminderPrompt(labelMap config.LabelMap) string
+	BuildFieldExtractionSystemPrompt() string
+	BuildFieldExtractionUserPrompt(finalAnalysis, alertData string, labels []string, set config.FieldSet, fields []config.FieldSpec) string
+	BuildFieldExtractionReminderPrompt(problem string, fields []config.FieldSpec) string
 	BuildComposeSystemPrompt() string
 	BuildComposeUserPrompt(upstreamReport, actionMemo string) string
 	BuildScoringSystemPrompt() string

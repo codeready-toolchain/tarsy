@@ -540,6 +540,45 @@ Do not invent labels outside this list.`,
 	})
 }
 
+func TestIntegration_FieldExtraction(t *testing.T) {
+	builder := newIntegrationBuilder()
+	five := 5
+	set := config.FieldSet{
+		Instructions: "Values must come from tool output cited in the analysis, not from\nthe alert text alone.",
+		Fields: []config.FieldSpec{
+			{Name: "hosts", Description: "Hostnames of the machines the analysis identifies as affected.", Pattern: `^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$`, MaxValues: &five},
+			{Name: "services", Description: "Names of the services the analysis identifies as the cause.\nNever a namespace.", RequiredLabels: []string{"action"}},
+		},
+	}
+	analysis := "Root cause: checkout and payments saturated node-17.example.internal.\nRecommendation: scale checkout."
+
+	t.Run("full prompt", func(t *testing.T) {
+		combined := builder.BuildFieldExtractionSystemPrompt() + "\n\n=== USER PROMPT ===\n\n" +
+			builder.BuildFieldExtractionUserPrompt(analysis, `{"node":"node-17","severity":"high"}`, []string{"action"}, set, set.Fields)
+		assertGolden(t, "field_extraction", combined)
+	})
+
+	t.Run("text alert, no labels, no instructions", func(t *testing.T) {
+		got := builder.BuildFieldExtractionUserPrompt(analysis, "CPU high on node-17", nil, config.FieldSet{}, set.Fields[:1])
+		assertGolden(t, "field_extraction_minimal", got)
+		assert.NotContains(t, got, "Session labels:")
+		assert.NotContains(t, got, "## Instructions")
+		assert.Contains(t, got, `"raw_alert_text":"CPU high on node-17"`, "non-JSON alert text is encoded like the investigation prompt")
+		assert.True(t, strings.HasSuffix(got, fieldExtractionOutputContract), "output contract is the last text")
+	})
+
+	t.Run("no alert data", func(t *testing.T) {
+		got := builder.BuildFieldExtractionUserPrompt(analysis, "", nil, config.FieldSet{}, set.Fields[:1])
+		assert.Contains(t, got, "## Original Alert\n\nNo alert data provided.")
+		assert.NotContains(t, got, "ALERT_DATA_START")
+	})
+
+	t.Run("reminder", func(t *testing.T) {
+		got := builder.BuildFieldExtractionReminderPrompt(`unknown field "host"; allowed: hosts, services`, set.Fields)
+		assertGolden(t, "field_extraction_reminder", got)
+	})
+}
+
 func TestIntegration_Compose(t *testing.T) {
 	builder := newIntegrationBuilder()
 

@@ -112,6 +112,7 @@ type stageResult struct {
 	status            alertsession.Status // mapped from agent status
 	finalAnalysis     string
 	labels            *[]string
+	fields            map[string][]string
 	err               error
 	agentResults      []agentResult // always populated (1 entry for single-agent, N for multi-agent)
 }
@@ -122,6 +123,7 @@ type agentResult struct {
 	status          agent.ExecutionStatus
 	finalAnalysis   string
 	labels          *[]string
+	fields          map[string][]string
 	err             error
 	llmBackend      string // resolved backend (for synthesis context)
 	llmProviderName string // resolved provider name (for synthesis context)
@@ -165,8 +167,9 @@ type executeStageInput struct {
 	composeUpstreamReport string
 	composeActionMemo     string
 
-	// labelMap is set only for the executive-summary stage.
+	// labelMap and fieldSet are set only for the executive-summary stage.
 	labelMap config.LabelMap
+	fieldSet *config.FieldSet
 }
 
 // ────────────────────────────────────────────────────────────
@@ -367,6 +370,7 @@ func (e *RealSessionExecutor) Execute(ctx context.Context, session *ent.AlertSes
 	var execSummary string
 	var execSummaryErr string
 	var execLabels *[]string
+	var execFields map[string][]string
 	if finalAnalysis != "" {
 		execSr := e.executeExecSummaryStage(ctx, executeStageInput{
 			session:             session,
@@ -388,6 +392,9 @@ func (e *RealSessionExecutor) Execute(ctx context.Context, session *ent.AlertSes
 			logger.Warn("Executive summary stage failed (fail-open)", "error", execSr.err)
 			execSummaryErr = execSr.err.Error()
 		}
+		// Field extraction also runs when the summary call failed, so keep
+		// its result regardless of the stage status.
+		execFields = cloneFields(execSr.fields)
 	}
 
 	if r := e.mapCancellation(ctx); r != nil {
@@ -406,6 +413,7 @@ func (e *RealSessionExecutor) Execute(ctx context.Context, session *ent.AlertSes
 		ExecutiveSummary:      execSummary,
 		ExecutiveSummaryError: execSummaryErr,
 		Labels:                execLabels,
+		Fields:                execFields,
 	}
 }
 
@@ -563,6 +571,19 @@ func stripActionMarkerFromTimeline(timelineService *services.TimelineService, ex
 				"event_id", evt.ID, "event_type", evt.EventType, "error", updateErr)
 		}
 	}
+}
+
+// cloneFields deep-copies session fields, keeping nil (NULL) distinct from an
+// empty map ({}).
+func cloneFields(in map[string][]string) map[string][]string {
+	if in == nil {
+		return nil
+	}
+	out := make(map[string][]string, len(in))
+	for k, v := range in {
+		out[k] = slices.Clone(v)
+	}
+	return out
 }
 
 func cloneLabelsPtr(in *[]string) *[]string {
@@ -783,6 +804,8 @@ func (e *RealSessionExecutor) executeResolvedAgent(
 		ComposeUpstreamReport:          input.composeUpstreamReport,
 		ComposeActionMemo:              input.composeActionMemo,
 		LabelMap:                       input.labelMap,
+		FieldSet:                       input.fieldSet,
+		ChainID:                        input.session.ChainID,
 		Services: &agent.ServiceBundle{
 			Timeline:    input.timelineService,
 			Message:     input.messageService,
@@ -926,6 +949,7 @@ func (e *RealSessionExecutor) executeResolvedAgent(
 			status:          agent.ExecutionStatusFailed,
 			finalAnalysis:   result.FinalAnalysis,
 			labels:          cloneLabelsPtr(result.Labels),
+			fields:          cloneFields(result.Fields),
 			err:             fmt.Errorf("agent completed but status update failed: %w", updateErr),
 			llmBackend:      resolvedBackend,
 			llmProviderName: resolvedConfig.LLMProviderName,
@@ -939,6 +963,7 @@ func (e *RealSessionExecutor) executeResolvedAgent(
 		status:          result.Status,
 		finalAnalysis:   result.FinalAnalysis,
 		labels:          cloneLabelsPtr(result.Labels),
+		fields:          cloneFields(result.Fields),
 		err:             result.Error,
 		llmBackend:      resolvedBackend,
 		llmProviderName: resolvedConfig.LLMProviderName,

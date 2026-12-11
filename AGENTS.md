@@ -28,7 +28,7 @@ Go orchestrator (`cmd/tarsy`, `pkg/`) + stateless Python LLM service over gRPC (
 - Don't commit, amend, or push unless asked in the current turn. Finishing a task is not permission
 - Conventional commit titles: `type(scope): summary`. Bug fixes reference an issue (`Fixes #123`)
 - PR descriptions: short and human, say how the change was verified, no AI essays (see `CONTRIBUTING.md`)
-- Net-new product features need a design discussion in an issue first. Ask before large architectural changes
+- Ask before large architectural changes
 - Don't weaken CI, auth, or permission checks without an explicit request
 
 ## Learnings

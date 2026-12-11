@@ -1738,6 +1738,120 @@ agent_chains: {}
 	})
 }
 
+func TestLoadTarsyYAML_FieldSets(t *testing.T) {
+	writeLoad := func(t *testing.T, tarsyYAML string) *Config {
+		t.Helper()
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "tarsy.yaml"), []byte(tarsyYAML), 0644))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "llm-providers.yaml"), []byte("llm_providers: {}\n"), 0644))
+		cfg, err := load(t.Context(), dir)
+		require.NoError(t, err)
+		return cfg
+	}
+
+	t.Run("omitted catalog is nil with no builtin", func(t *testing.T) {
+		cfg := writeLoad(t, `
+defaults:
+  llm_provider: "test-provider"
+agents:
+  test-agent:
+    mcp_servers: []
+agent_chains: {}
+`)
+		assert.Nil(t, cfg.FieldSets)
+		assert.Empty(t, cfg.Defaults.FieldSet)
+	})
+
+	t.Run("catalog and selectors load", func(t *testing.T) {
+		cfg := writeLoad(t, `
+field_sets:
+  incident:
+    instructions: |
+      Values must come from tool output.
+    fields:
+      - name: services
+        description: Causing services.
+        required_labels: [action]
+      - name: hosts
+        description: Affected hosts.
+        pattern: '[a-z0-9.-]+'
+        max_values: 5
+
+defaults:
+  llm_provider: "test-provider"
+  field_set: incident
+
+agents:
+  test-agent:
+    mcp_servers: []
+
+agent_chains:
+  quiet-chain:
+    alert_types: ["test"]
+    field_set: none
+    stages:
+      - name: "stage1"
+        agents:
+          - name: "test-agent"
+`)
+		require.Contains(t, cfg.FieldSets, "incident")
+		set := cfg.FieldSets["incident"]
+		assert.Equal(t, "Values must come from tool output.", set.Instructions)
+		require.Len(t, set.Fields, 2)
+		assert.Equal(t, "services", set.Fields[0].Name, "YAML order is kept")
+		assert.Equal(t, []string{"action"}, set.Fields[0].RequiredLabels)
+		assert.Equal(t, 5, set.Fields[1].EffectiveMaxValues())
+		assert.Equal(t, "incident", cfg.Defaults.FieldSet)
+
+		chain, err := cfg.GetChain("quiet-chain")
+		require.NoError(t, err)
+		assert.Equal(t, FieldSetNone, chain.FieldSet)
+		resolved, err := ResolveFieldSet(cfg.FieldSets, cfg.Defaults.FieldSet, chain.FieldSet)
+		require.NoError(t, err)
+		assert.Nil(t, resolved)
+	})
+}
+
+func TestInitialize_FieldSetRequiredLabelNotInLabelMap(t *testing.T) {
+	configDir := t.TempDir()
+	err := os.WriteFile(filepath.Join(configDir, "tarsy.yaml"), []byte(`
+field_sets:
+  incident:
+    fields:
+      - name: services
+        description: Causing services.
+        required_labels: [page]
+defaults:
+  llm_provider: "google-default"
+  field_set: incident
+agents:
+  test-agent:
+    mcp_servers: []
+agent_chains:
+  test-chain:
+    alert_types: ["test"]
+    stages:
+      - name: "stage1"
+        agents:
+          - name: "test-agent"
+`), 0644)
+	require.NoError(t, err)
+	err = os.WriteFile(filepath.Join(configDir, "llm-providers.yaml"), []byte("llm_providers: {}\n"), 0644)
+	require.NoError(t, err)
+
+	t.Setenv("GOOGLE_API_KEY", "test-key")
+	t.Setenv("OPENAI_API_KEY", "test-key")
+	t.Setenv("ANTHROPIC_API_KEY", "test-key")
+	t.Setenv("XAI_API_KEY", "test-key")
+	t.Setenv("GOOGLE_CLOUD_PROJECT", "test-project")
+	t.Setenv("GOOGLE_CLOUD_LOCATION", "us-central1")
+
+	_, err = Initialize(t.Context(), configDir)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "field set validation failed")
+	assert.Contains(t, err.Error(), `field_sets.incident field "services" requires label "page", which is not in the chain's label map`)
+}
+
 func TestLoadTarsyYAML_LabelMaps(t *testing.T) {
 	writeLoad := func(t *testing.T, tarsyYAML string) *Config {
 		t.Helper()

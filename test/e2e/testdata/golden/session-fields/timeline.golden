@@ -1,0 +1,33 @@
+[
+  {
+    "agent": "ExecSummaryAgent",
+    "content": "checkout and payments saturated node-17.",
+    "event_type": "llm_response",
+    "sequence": 1,
+    "status": "completed"
+  },
+  {
+    "agent": "ExecSummaryAgent",
+    "content": "checkout and payments saturated node-17.",
+    "event_type": "final_analysis",
+    "metadata": {
+      "interaction_type": "executive_summary"
+    },
+    "sequence": 2,
+    "status": "completed"
+  },
+  {
+    "agent": "Investigator",
+    "content": "Investigation complete: checkout and payments saturated node-17.example.internal (CPU 98%).",
+    "event_type": "llm_response",
+    "sequence": 1,
+    "status": "completed"
+  },
+  {
+    "agent": "Investigator",
+    "content": "Investigation complete: checkout and payments saturated node-17.example.internal (CPU 98%).",
+    "event_type": "final_analysis",
+    "sequence": 2,
+    "status": "completed"
+  }
+]

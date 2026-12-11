@@ -1,0 +1,6 @@
+I could not use your response: unknown field "host"; allowed: hosts, services.
+
+Return a JSON object. Keys are field names from the list. Each value is an array of strings.
+Omit a field that has no values. Return {} when no field has values.
+
+Allowed fields: hosts, services

@@ -8,7 +8,7 @@
 
 ## Design review first
 
-Net-new product features (especially UI or core behavior) need a short design discussion in an issue **before** a PR. Wait for maintainer approval.
+Large architectural changes need a short design discussion in an issue **before** a PR. Wait for maintainer approval.
 
 Look for labels: `help wanted`, `good first issue`, `bug`.
 

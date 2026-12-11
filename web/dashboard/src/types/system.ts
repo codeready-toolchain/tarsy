@@ -213,6 +213,19 @@ export interface LabelMapView {
   labels: LabelSpecView[];
 }
 
+export interface FieldSpecView {
+  name: string;
+  description: string;
+  pattern?: string;
+  max_values: number;
+  required_labels?: string[];
+}
+
+export interface FieldSetView {
+  instructions?: string;
+  fields: FieldSpecView[];
+}
+
 export interface FallbackProviderView {
   provider: string;
   backend: string;
@@ -319,6 +332,7 @@ export interface ChainConfigView {
   llm_backend?: string;
   fallback_list?: string;
   label_map?: string;
+  field_set?: string;
   fallback_providers?: FallbackProviderView[];
   max_iterations?: number | null;
   mcp_servers?: string[];
@@ -370,6 +384,7 @@ export interface DefaultsView {
   llm_backend?: string;
   fallback_list?: string;
   label_map?: string;
+  field_set?: string;
   fallback_providers?: FallbackProviderView[];
   scoring?: ScoringView | null;
   summarization?: SummarizationView | null;
@@ -453,6 +468,7 @@ export interface SystemConfigResponse {
   system: SystemSettingsView;
   fallback_lists: Record<string, CatalogFallbackEntryView[]>;
   label_maps: Record<string, LabelMapView>;
+  field_sets: Record<string, FieldSetView>;
   agents: Record<string, AgentConfigView>;
   chains: Record<string, ChainConfigView>;
   mcp_servers: Record<string, MCPServerConfigView>;

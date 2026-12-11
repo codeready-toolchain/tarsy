@@ -1,0 +1,70 @@
+{
+  "session_interactions": [],
+  "stages": [
+    {
+      "executions": [
+        {
+          "agent_name": "Investigator",
+          "execution_id": "{EXEC_ID_1}",
+          "llm_interactions": [
+            {
+              "created_at": "{TIMESTAMP}",
+              "duration_ms": {DURATION_MS},
+              "id": "{INTERACTION_ID_1}",
+              "input_tokens": 100,
+              "interaction_type": "iteration",
+              "model_name": "test-model",
+              "output_tokens": 40,
+              "total_tokens": 140
+            }
+          ],
+          "mcp_interactions": [
+            {
+              "created_at": "{TIMESTAMP}",
+              "id": "{INTERACTION_ID_2}",
+              "interaction_type": "tool_list",
+              "server_name": "test-mcp"
+            }
+          ]
+        }
+      ],
+      "stage_id": "{STAGE_ID_1}",
+      "stage_name": "investigation",
+      "stage_type": "investigation"
+    },
+    {
+      "executions": [
+        {
+          "agent_name": "ExecSummaryAgent",
+          "execution_id": "{EXEC_ID_2}",
+          "llm_interactions": [
+            {
+              "created_at": "{TIMESTAMP}",
+              "duration_ms": {DURATION_MS},
+              "id": "{INTERACTION_ID_3}",
+              "input_tokens": 60,
+              "interaction_type": "executive_summary",
+              "model_name": "test-model",
+              "output_tokens": 20,
+              "total_tokens": 80
+            },
+            {
+              "created_at": "{TIMESTAMP}",
+              "duration_ms": {DURATION_MS},
+              "id": "{INTERACTION_ID_4}",
+              "input_tokens": 50,
+              "interaction_type": "field_extraction",
+              "model_name": "test-model",
+              "output_tokens": 15,
+              "total_tokens": 65
+            }
+          ],
+          "mcp_interactions": []
+        }
+      ],
+      "stage_id": "{STAGE_ID_2}",
+      "stage_name": "Executive Summary",
+      "stage_type": "exec_summary"
+    }
+  ]
+}

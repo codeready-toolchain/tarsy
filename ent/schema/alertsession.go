@@ -72,6 +72,9 @@ func (AlertSession) Fields() []ent.Field {
 		field.JSON("labels", []string{}).
 			Optional().
 			Comment("Canonical session labels from exec-summary LABELS trailer; GIN idx_alert_sessions_labels_gin in CreateGINIndexes"),
+		field.JSON("fields", map[string][]string{}).
+			Optional().
+			Comment("Session fields extracted from the final analysis by the exec-summary stage (field_sets); NULL when no field set or extraction failed"),
 		field.JSON("post_investigation_skips", []PostInvestigationSkip{}).
 			Optional().
 			Comment("Why configured post-investigation entries did not run. Gate misses are not stages."),
