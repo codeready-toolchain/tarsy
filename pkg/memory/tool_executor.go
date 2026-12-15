@@ -250,7 +250,9 @@ func (te *ToolExecutor) executeRecall(ctx context.Context, call agent.ToolCall) 
 		age := FormatMemoryAge(m.CreatedAt, m.UpdatedAt)
 		fmt.Fprintf(&sb, "\n%d. [%s, %s, score: %.2f, %s] %s", i+1, m.Category, m.Valence, m.Similarity, age, m.Content)
 	}
-	sb.WriteString("\n\nThese are learnings from PAST incidents — they suggest where to look, not what you will find NOW.\n</historical_context>")
+	sb.WriteString("\n\nThese are learnings from PAST incidents.\n")
+	sb.WriteString(prompt.PastContextNotice)
+	sb.WriteString("\n</historical_context>")
 
 	return &agent.ToolResult{
 		CallID:  call.ID,
@@ -352,7 +354,7 @@ func (te *ToolExecutor) executeSessionSearch(ctx context.Context, call agent.Too
 		RequiredSummarization: &agent.SummarizationRequest{
 			SystemPrompt:    sessionSummarizationSystemPrompt,
 			UserPrompt:      userPrompt,
-			TransformResult: wrapHistoricalContext(countLine, "REMINDER: The above is HISTORICAL data from past sessions — it describes what was found THEN, not what is happening NOW. Use it for context and pattern recognition only. Your current investigation must rely on live tool results and sub-agent findings."),
+			TransformResult: wrapHistoricalContext(countLine, "REMINDER: The above is HISTORICAL data from past sessions — it describes what was found THEN, not what is happening NOW.\n"+prompt.PastContextNotice+"\nYour current investigation must rely on live tool results and sub-agent findings."),
 		},
 	}, nil
 }

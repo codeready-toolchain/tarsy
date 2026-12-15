@@ -195,6 +195,12 @@ The following do NOT belong in memories even when mentioned in feedback:
   given type belong in skills or runbooks, not memories.
 - **Speculative findings.** Only extract learnings the reviewer confirmed with evidence or
   domain expertise. Do not extract unverified theories.
+- **Verdicts as instructions.** A reviewer's decision about this case is history: record
+  what they decided, when, and why. Never phrase it as an instruction for future
+  investigations ("Classify X as ...", "Recommend ..."), and do not record session labels.
+  The rules behind a decision can change, and future verdicts come from the agent's current
+  instructions and skills. What the reviewer says about how to reason or what evidence to
+  weigh is fine as a procedural memory.
 
 ## Guidelines
 
@@ -283,6 +289,14 @@ The following do NOT belong in memories and must NOT be extracted:
   for specific, surprising, or non-obvious findings.
 - **Speculative findings.** Only extract learnings confirmed by tool output or concrete
   evidence from the investigation. Do not extract guesses, hypotheses, or unverified theories.
+- **Verdicts as instructions.** Record a classification, recommended action, or other
+  decision as history: what was decided, when, and on what evidence (for example "On
+  2026-03-04 the batch-export job was judged a false positive: the CPU spike matched its
+  nightly schedule"). Never phrase it as an instruction for future investigations
+  ("Classify batch-export as a false positive", "Recommend monitoring"), and do not record
+  the session's labels. The rules behind a verdict can change, and future verdicts come from
+  the agent's current instructions and skills. Lessons about how to reason or what evidence
+  to gather are fine.
 - **Skill content.** If a learning is already covered by the agent's skills (visible in the
   investigation timeline as pre-loaded or dynamically loaded via ` + "`load_skill`" + `), do not extract
   it — the agent already knows it.

@@ -19,6 +19,7 @@ func TestBuildReflectorSystemPrompt(t *testing.T) {
 	assert.Contains(t, prompt, "negative")
 	assert.Contains(t, prompt, "neutral")
 	assert.Contains(t, prompt, "Extraction Boundaries")
+	assert.Contains(t, prompt, "Verdicts as instructions")
 	assert.Contains(t, prompt, "Skill content")
 	assert.NotContains(t, prompt, "Observations are not orders")
 }
@@ -161,5 +162,6 @@ func TestFeedbackReflectorSystemPrompt(t *testing.T) {
 	assert.Contains(t, feedbackReflectorSystemPrompt, "episodic")
 	assert.Contains(t, feedbackReflectorSystemPrompt, "procedural")
 	assert.Contains(t, feedbackReflectorSystemPrompt, "Extraction Boundaries")
+	assert.Contains(t, feedbackReflectorSystemPrompt, "Verdicts as instructions")
 	assert.NotContains(t, feedbackReflectorSystemPrompt, "Observations are not orders")
 }

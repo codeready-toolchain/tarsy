@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/codeready-toolchain/tarsy/pkg/agent"
+	"github.com/codeready-toolchain/tarsy/pkg/agent/prompt"
 	"github.com/codeready-toolchain/tarsy/pkg/memory"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/stretchr/testify/assert"
@@ -51,6 +52,7 @@ func TestToolExecutor_Recall_FormattedResults(t *testing.T) {
 	assert.Contains(t, result.Content, "episodic, neutral, score:")
 	assert.Contains(t, result.Content, "OOMKill uses working_set_bytes")
 	assert.Contains(t, result.Content, "learnings from PAST incidents")
+	assert.Contains(t, result.Content, prompt.PastContextNotice)
 }
 
 func TestToolExecutor_Recall_ExcludesInjectedIDs(t *testing.T) {

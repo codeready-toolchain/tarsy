@@ -10,6 +10,7 @@ import (
 
 	"github.com/codeready-toolchain/tarsy/ent"
 	"github.com/codeready-toolchain/tarsy/pkg/agent"
+	"github.com/codeready-toolchain/tarsy/pkg/agent/prompt"
 	"github.com/codeready-toolchain/tarsy/pkg/config"
 	"github.com/codeready-toolchain/tarsy/pkg/memory"
 	"github.com/codeready-toolchain/tarsy/test/util"
@@ -276,6 +277,7 @@ func TestToolExecutor_SessionSearch_ReturnsSummarizationRequest(t *testing.T) {
 	assert.Contains(t, transformed, "<historical_context>")
 	assert.Contains(t, transformed, "</historical_context>")
 	assert.Contains(t, transformed, "HISTORICAL data from past sessions")
+	assert.Contains(t, transformed, prompt.PastContextNotice)
 	assert.Contains(t, transformed, "test summary")
 	assert.Contains(t, result.Content, "john-doe")
 }
