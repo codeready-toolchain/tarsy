@@ -53,6 +53,12 @@ The following do NOT belong in memories even when mentioned in feedback:
   given type belong in skills or runbooks, not memories.
 - **Speculative findings.** Only extract learnings the reviewer confirmed with evidence or
   domain expertise. Do not extract unverified theories.
+- **Verdicts as instructions.** A reviewer's decision about this case is history: record
+  what they decided, when, and why. Never phrase it as an instruction for future
+  investigations ("Classify X as ...", "Recommend ..."), and do not record session labels.
+  The rules behind a decision can change, and future verdicts come from the agent's current
+  instructions and skills. What the reviewer says about how to reason or what evidence to
+  weigh is fine as a procedural memory.
 
 ## Guidelines
 
